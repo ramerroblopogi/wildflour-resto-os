@@ -41,14 +41,25 @@ The application is deployable on Free, but "always on" needs a paid instance
 
 Render cannot host MySQL for free. Verified options:
 
-| Option | Cost | Notes |
-|---|---|---|
-| **Aiven for MySQL, Developer plan** | **$5/month** | Real managed MySQL 8, always on, 8 GB disk, 1 GB RAM, public TLS endpoint, backups. Recommended. |
-| Aiven for MySQL free tier | **Retired** | No new free MySQL services since **6 Nov 2026**; remaining free services are deleted on **21 Dec 2026**. |
-| PlanetScale | **No free plan** | Paid Base plan only. |
-| TiDB Cloud Starter (MySQL-compatible) | Free quota (5 GiB, 50M RU/month) | MySQL wire protocol, but it is TiDB, not MySQL: DDL/multi-column ALTER limits and untested here. Treat as an experiment, not production. |
-| MySQL inside Render (Docker + disk) | Paid instance + disk ($0.25/GB/mo) | Keeps everything in one place but the database shares the web instance's resources and needs manual backups. |
-| Existing Hostinger MySQL | Already paid | Shared hosting normally refuses remote MySQL connections; if it works, it adds load to the Hostinger production database. Not recommended. |
+| Option | Price | Persistence | TLS | Backups | Remote access | Connections | Verdict |
+|---|---|---|---|---|---|---|---|
+| **Aiven for MySQL — Developer** | **$5/mo** | 8 GB disk, 1 CPU / 1 GB RAM, dedicated VM, **always on** | Encrypted in transit and at rest | Daily full backup to remote storage (disaster recovery; no PITR on this tier) | Public endpoint, no static IP, networking included | `max_connections` = **76** (75 × 1 GB + 1) | **Recommended: real MySQL 8** |
+| Aiven free MySQL | — | — | — | — | — | — | **Retired 6 Nov 2026**; remaining free services deleted 21 Dec 2026 |
+| TiDB Cloud Starter (MySQL-compatible) | $0 within 5 GiB row storage + 50M RU/mo; **new connections refused** when quota is hit | 5 GiB row storage | **TLS mandatory**, publicly trusted CA | Daily, **1-day retention** | Public endpoint | 400 concurrent | $0 fallback, but **not MySQL** — caveats below |
+| PlanetScale MySQL | From **$39/mo** (3-node Vitess, 10 GB) | HA cluster | Yes | Yes | Public | High | Over budget for this app |
+| MySQL container on Render | **$7/mo** instance + $0.25/GB disk | Render disk (paid plans only) | Self-managed | **None automatic** | Private unless exposed | Self-tuned | Single box, no backups, more ops work |
+| Existing Hostinger MySQL | Sunk cost | Hostinger-managed | Hostinger-managed | Hostinger-managed | Shared hosting usually blocks remote 3306 | Shared | **Do not use** — couples Render to production and may expose live data |
+
+**Recommendation:** Aiven MySQL Developer at $5/month. It is genuine managed
+MySQL 8, always on (no idle shutdown), reachable over TLS with daily backups,
+and 76 connections is ample for one Render instance (Sequelize pool max is 10).
+
+**TiDB Starter caveats** (only if $0 is mandatory): it is wire-compatible but
+not MySQL — no stored procedures/triggers and some DDL restrictions; this
+schema avoids those, but it has **not** been proven on TiDB. Individual
+connections can be dropped after 30 minutes (Sequelize's 10 s idle pool makes
+this unlikely), quota exhaustion blocks new connections, and 1-day backup
+retention is thin for financial records — pair it with `npm run db:backup`.
 
 **No paid service was purchased or activated.** Choose a database before the
 first deploy, otherwise the service cannot boot.
@@ -60,8 +71,12 @@ first deploy, otherwise the service cannot boot.
 3. Allow the public endpoint (`0.0.0.0/0` or the provider's "public access"
    toggle). Render Free egress IPs are not static, so an IP allow-list cannot be
    tightened to Render.
-4. Download the provider CA certificate if it is not publicly trusted.
-5. Do **not** import the development database, and never point `DB_*` at the
+4. TLS: Aiven issues its own CA — download it and paste the PEM into `DB_SSL_CA`
+   on Render (literal `\n` sequences are accepted). TiDB Cloud uses a publicly
+   trusted CA, so leave `DB_SSL_CA` empty and keep `DB_SSL=true`.
+5. Record the provider-assigned **port**; it is usually not 3306 (Aiven assigns
+   a per-service port, TiDB uses 4000). Enter it as `DB_PORT` on Render.
+6. Do **not** import the development database, and never point `DB_*` at the
    Hostinger production database.
 
 ---
@@ -163,6 +178,16 @@ Then, in a browser:
 
 Use a disposable record set for these checks; do not create fake financial
 transactions in real business data.
+
+### Data-safety proof for `db:bootstrap`
+
+Executed locally against a clone of the real development database (6 users, 8
+employees, 27 menu items, 18 inventory items, 37 audit rows, 7 applied
+migrations): running `db:bootstrap` with a **different** `ADMIN_PASSWORD` left
+every table count, the 22-row permission-matrix hash and the Admin bcrypt hash
+byte-identical. It reported `roles created: 0, permissions created: 0,
+administrator: existing, schema already up to date` — it cannot overwrite
+credentials or records.
 
 ---
 

@@ -34,8 +34,10 @@ services:
       # External managed MySQL endpoint (never the development database).
       - key: DB_HOST
         sync: false
+      # Managed MySQL assigns its own port (Aiven, TiDB and most providers do
+      # not use 3306), so this must be entered rather than assumed.
       - key: DB_PORT
-        value: "3306"
+        sync: false
       - key: DB_NAME
         sync: false
       - key: DB_USER
