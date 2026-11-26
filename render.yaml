@@ -14,10 +14,11 @@ services:
     region: singapore
     branch: main
     buildCommand: npm ci --omit=dev
-    # The Free plan has no preDeployCommand, so pending migrations and the
-    # idempotent role/permission seed run at start. Both are safe to repeat and
-    # never reset or overwrite existing accounts, records or passwords.
-    startCommand: npm run db:migrate && npm run db:seed && node index.js
+    # The Free plan has no preDeployCommand, so database setup runs at start:
+    # the baseline dump is loaded only into an empty database, then pending
+    # migrations and the role/permission seed run. Safe to repeat; never resets
+    # or overwrites existing accounts, records or passwords.
+    startCommand: npm run db:bootstrap && node index.js
     healthCheckPath: /healthz
     envVars:
       - key: NODE_ENV

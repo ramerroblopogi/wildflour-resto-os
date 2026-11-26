@@ -5,7 +5,7 @@ import config from "../config/env.js";
  * Single Sequelize instance for the whole application.
  * No sync() calls here: schema changes go through database/migrations only.
  */
-const dialectOptions = config.db.ssl
+export const dialectOptions = config.db.ssl
   ? {
       ssl: {
         // Verified by default; DB_SSL_VERIFY=false is only for databases that

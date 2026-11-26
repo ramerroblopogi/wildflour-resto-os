@@ -2,7 +2,7 @@
 
 **Target:** Render Web Service (native Node runtime) + external managed MySQL 8
 **Entry point:** `index.js` · **Runtime:** Node.js 22.23.5 (pinned in `render.yaml`)
-**Build:** `npm ci --omit=dev` · **Start:** `npm run db:migrate && npm run db:seed && node index.js`
+**Build:** `npm ci --omit=dev` · **Start:** `npm run db:bootstrap && node index.js`
 **Health check:** `GET /healthz` (200 when MySQL answers `SELECT 1`, 503 otherwise)
 
 This document records what was verified on 26 November 2026 and what still
@@ -100,15 +100,22 @@ Pushing a commit to `main` triggers a redeploy (Render's default auto-deploy).
 
 ### What the start command does on every boot
 
-1. `npm run db:migrate` — creates `schema_migrations` if missing and applies
-   only pending files (`001`–`007`). Re-running is a no-op; nothing is reset.
-2. `npm run db:seed` — idempotent: creates the five roles, the 22 permission
-   rows and the first administrator **only if they are missing**. It never
-   overwrites an existing password or permission matrix.
-3. `node index.js` — binds `0.0.0.0:$PORT`.
+1. `npm run db:bootstrap` — `database/bootstrap.js`:
+   - On a **completely empty** database it loads `database/schema/baseline.sql`
+     (the 27-table baseline that migration `001` only verifies). A database with
+     some but not all core tables is refused rather than guessed at.
+   - Applies only pending migrations (`001`–`007`); already applied files are
+     skipped through `schema_migrations`. Nothing is reset or dropped.
+   - Seeds the five roles, the 22 permission rows and the first administrator
+     **only if they are missing**; an existing password or permission matrix is
+     never overwritten.
+   - Fails the boot if migrations are still pending afterwards.
+2. `node index.js` — binds `0.0.0.0:$PORT`.
 
-Because Render's Free plan has no pre-deploy command, migrations run at start;
-a failed migration fails the deploy instead of serving a half-migrated app.
+Because Render's Free plan has no pre-deploy command, database setup runs at
+start; a failed migration fails the deploy instead of serving a half-migrated
+app. On an existing database the same command is a no-op (verified locally by
+running it twice against a fresh MySQL 8 database).
 
 ---
 
@@ -162,8 +169,10 @@ transactions in real business data.
 ## 7. Operations
 
 - **Logs:** Render dashboard → service → Logs (streams also available).
-- **Migrations:** run automatically at boot; for manual control use Render Shell
-  on a paid instance: `npm run db:status`, `npm run migrate`.
+- **Migrations:** run automatically at boot (`npm run db:bootstrap`); for manual
+  control use Render Shell on a paid instance: `npm run db:status`,
+  `npm run db:bootstrap` (or `npm run db:migrate` on an already-provisioned
+  database).
 - **Backups:** Render does not back up an external MySQL database. Use the
   provider's snapshots **and** `npm run db:backup` (writes a `.sql` + `.sha256`
   into `backups/`). Because the filesystem is ephemeral, download the dump

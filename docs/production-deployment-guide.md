@@ -129,14 +129,18 @@ npm ci --omit=dev
 npm run db:status
 ```
 
-If the environment is brand new:
+If the environment is brand new (an empty MySQL database):
 
 ```bash
-npm run db:status     # should list 001–005 as pending
-npm run migrate       # applies 001–005 in order
-npm run db:status     # 5 applied, 0 pending
-npm run db:seed       # roles/permissions + first administrator if missing
+npm run db:status      # should list 001–007 as pending
+npm run db:bootstrap   # loads database/schema/baseline.sql, then 001–007, then seeds
+npm run db:status      # 7 applied, 0 pending
 ```
+
+`db:bootstrap` is idempotent: on a database that already has the baseline it
+skips the dump, applies only pending migrations and never overwrites existing
+accounts, passwords or the permission matrix. Use `npm run migrate` +
+`npm run db:seed` only on a database whose baseline schema already exists.
 
 If the database already exists with data, **back it up first** (§9).
 

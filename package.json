@@ -15,6 +15,7 @@
     "start": "node index.js",
     "xian": "nodemon index.js",
     "migrate": "node database/migrate.js",
+    "db:bootstrap": "node database/bootstrap.js",
     "db:migrate": "node database/migrate.js",
     "db:status": "node database/migrate.js --status",
     "db:rollback": "node database/migrate.js --down",
