@@ -1,0 +1,96 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Phase 2 · Reservations</span>
+            <h1 class="wf-page-title">Reservations</h1>
+          </div>
+          {{#if canCreate}}
+            <div class="wf-actions">
+              <a class="wf-btn wf-btn-primary" href="/reservations/new">New Reservation</a>
+            </div>
+          {{/if}}
+        </div>
+
+        {{#if reservations.length}}
+          <section class="wf-card" aria-label="Reservation list">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">Recent reservations</h2>
+              </div>
+            </div>
+
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Guest</th>
+                    <th>Party</th>
+                    <th>Date &amp; Time</th>
+                    <th>Tables</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {{#each reservations}}
+                    <tr>
+                      <td><code>{{code}}</code></td>
+                      <td>
+                        {{#if guest}}
+                          <strong>{{guest.name}}</strong>
+                          {{#if guest.email}} · {{guest.email}}{{/if}}
+                          {{#if guest.phone}} · {{guest.phone}}{{/if}}
+                        {{else}}
+                          {{guestName}}
+                        {{/if}}
+                      </td>
+                      <td>{{partySize}}</td>
+                      <td>
+                        {{reservationDate}} at {{reservationTime}}
+                        {{#if durationMinutes}} ({{durationMinutes}} min){{/if}}
+                      </td>
+                      <td>
+                        {{#each tableAssignments}}
+                          <span class="wf-badge wf-badge-sage">{{table.label}} ({{table.capacity}})</span>
+                        {{else}}
+                          <span class="wf-badge wf-badge-info">No tables</span>
+                        {{/each}}
+                      </td>
+                      <td><span class="wf-badge wf-badge-info">{{status}}</span></td>
+                      <td>
+                        <a class="wf-btn wf-btn-sm wf-btn-secondary" href="/reservations/{{id}}">View</a>
+                        {{#if ../canEdit}}
+                          <a class="wf-btn wf-btn-sm wf-btn-ghost" href="/reservations/{{id}}/edit">Edit</a>
+                        {{/if}}
+                      </td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        {{else}}
+          <section class="wf-card wf-card-empty">
+            <div class="wf-card-head">
+              <h2 class="wf-card-title">No reservations</h2>
+            </div>
+            <p class="wf-muted wf-small">No reservations found. Create one to get started.</p>
+          </section>
+        {{/if}}
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,14 @@
+<nav class="wf-actions" aria-label="HR sections" style="margin-bottom:20px">
+  {{#if (can "hr" "view")}}
+    <a class="wf-btn wf-btn-sm {{#if (eq currentPath "/hr")}}wf-btn-primary{{else}}wf-btn-secondary{{/if}}" href="/hr">Overview</a>
+    <a class="wf-btn wf-btn-sm {{#if (eq currentPath "/hr/employees")}}wf-btn-primary{{else}}wf-btn-secondary{{/if}}" href="/hr/employees">Employees</a>
+    <a class="wf-btn wf-btn-sm {{#if (eq currentPath "/hr/attendance")}}wf-btn-primary{{else}}wf-btn-secondary{{/if}}" href="/hr/attendance">Attendance</a>
+    <a class="wf-btn wf-btn-sm {{#if (eq currentPath "/hr/shifts")}}wf-btn-primary{{else}}wf-btn-secondary{{/if}}" href="/hr/shifts">Shifts</a>
+    <a class="wf-btn wf-btn-sm {{#if (eq currentPath "/hr/shifts/schedule")}}wf-btn-primary{{else}}wf-btn-secondary{{/if}}" href="/hr/shifts/schedule">Schedule</a>
+    <a class="wf-btn wf-btn-sm {{#if (eq currentPath "/hr/leave")}}wf-btn-primary{{else}}wf-btn-secondary{{/if}}" href="/hr/leave">Leave</a>
+    <a class="wf-btn wf-btn-sm {{#if (eq currentPath "/hr/leave/types")}}wf-btn-primary{{else}}wf-btn-secondary{{/if}}" href="/hr/leave/types">Leave types</a>
+  {{/if}}
+  {{#if currentUser.employee}}
+    <a class="wf-btn wf-btn-sm {{#if (eq currentPath "/hr/me")}}wf-btn-primary{{else}}wf-btn-secondary{{/if}}" href="/hr/me">My HR</a>
+  {{/if}}
+</nav>

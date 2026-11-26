@@ -1,0 +1,81 @@
+{{> head}}
+<body class="wf-body">
+  <main class="wf-auth">
+    <div class="wf-auth-inner">
+      <div class="wf-auth-brand">
+        <span class="wf-brand-mark">WILDFLOUR</span>
+        <span class="wf-brand-sub">Resto OS</span>
+      </div>
+
+      <div class="wf-auth-card">
+        <h1 class="wf-auth-title">Book a Table</h1>
+        <p class="wf-auth-sub">Reservations are staff-confirmed. Submit your request below.</p>
+
+        {{> flash}}
+
+        <form method="POST" action="/reservations/public" novalidate>
+          <input type="hidden" name="_csrf" value="{{csrfToken}}">
+
+          <div class="wf-field">
+            <label for="full-name">Full name <span class="wf-help">required</span></label>
+            <input class="wf-input" id="full-name" name="fullName" type="text" required autocomplete="name">
+          </div>
+
+          <div class="wf-field">
+            <label for="contact-number">Contact number</label>
+            <input class="wf-input" id="contact-number" name="contactNumber" type="tel" autocomplete="tel">
+          </div>
+
+          <div class="wf-field">
+            <label for="email">Email (optional)</label>
+            <input class="wf-input" id="email" name="email" type="email" autocomplete="email">
+          </div>
+
+          <div class="wf-field">
+            <label for="party-size">Party size</label>
+            <select class="wf-select" id="party-size" name="partySize" required>
+              <option value="">Select size</option>
+              {{#each partySizeOptions}}
+                <option value="{{this}}" {{#if (eq this 4)}}selected{{/if}}>{{this}}</option>
+              {{/each}}
+            </select>
+          </div>
+
+          <div class="wf-field">
+            <label for="reservation-date">Preferred date</label>
+            <input class="wf-input wf-input-date" id="reservation-date" name="reservationDate" type="date" required min="{{today}}">
+          </div>
+
+          <div class="wf-field">
+            <label for="reservation-time">Preferred time</label>
+            <input class="wf-input" id="reservation-time" name="reservationTime" type="time" required step="3600">
+          </div>
+
+          <div class="wf-field">
+            <label for="table-id">Table preference (optional)</label>
+            <select class="wf-select" id="table-id" name="tableId">
+              <option value="">Any available table</option>
+              {{#each tables}}
+                <option value="{{id}}" {{#if (eq id selectedTableId)}}selected{{/if}}>{{label}} (capacity {{capacity}})</option>
+              {{/each}}
+            </select>
+          </div>
+
+          <div class="wf-field">
+            <label for="special-requests">Special requests</label>
+            <textarea class="wf-textarea" id="special-requests" name="notes" rows="3" placeholder="Allergies, occasions, etc."></textarea>
+          </div>
+
+          <div class="wf-form-actions">
+            <button class="wf-btn wf-btn-primary wf-btn-block" type="submit">Submit Reservation Request</button>
+          </div>
+
+          <p class="wf-auth-note" style="margin-top: 16px">
+            Your request has been received. Staff will review and confirm within {{reservation_lead_minutes}} minutes. A booking reference will be emailed/generated upon confirmation.
+          </p>
+        </form>
+      </div>
+    </main>
+  </main>
+</body>
+</html>

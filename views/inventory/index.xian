@@ -1,0 +1,169 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Stock control</span>
+            <h1 class="wf-page-title">Inventory</h1>
+            <p class="wf-page-sub">Ingredients, supplies, stock balances and low-stock alerts.</p>
+          </div>
+          <div class="wf-actions">
+            <a class="wf-btn wf-btn-secondary" href="/inventory/movements">Stock movements</a>
+            <a class="wf-btn wf-btn-secondary" href="/inventory/recipes">Recipes</a>
+            {{#if canCreate}}<a class="wf-btn wf-btn-primary" href="/inventory/items/new">New item</a>{{/if}}
+          </div>
+        </div>
+
+        <section class="wf-kpi-grid" aria-label="Inventory summary">
+          <article class="wf-kpi"><div class="wf-kpi-label">Active items</div><div class="wf-kpi-value">{{summary.totalItems}}</div><div class="wf-kpi-note">ingredients and supplies</div></article>
+          <article class="wf-kpi"><div class="wf-kpi-label">Low stock</div><div class="wf-kpi-value {{#if (gt summary.lowStock 0)}}is-warn{{/if}}">{{summary.lowStock}}</div><div class="wf-kpi-note">at or below reorder level</div></article>
+          <article class="wf-kpi"><div class="wf-kpi-label">Out of stock</div><div class="wf-kpi-value">{{summary.outOfStock}}</div><div class="wf-kpi-note">zero or negative balance</div></article>
+          <article class="wf-kpi"><div class="wf-kpi-label">Expiring soon</div><div class="wf-kpi-value">{{summary.expiring}}</div><div class="wf-kpi-note">within 7 days</div></article>
+          <article class="wf-kpi"><div class="wf-kpi-label">Stock value</div><div class="wf-kpi-value" style="font-size:22px">{{formatMoney summary.stockValue}}</div><div class="wf-kpi-note">on-hand × unit cost</div></article>
+        </section>
+
+        {{#if (gt summary.missingRecipes 0)}}
+          <div class="wf-alert wf-alert-warn" style="margin-top:18px">
+            <span aria-hidden="true">!</span>
+            <span>{{summary.missingRecipes}} active menu item(s) have no ingredient recipe, so POS sales will not deduct stock for them. <a href="/inventory/recipes">Map recipes</a>.</span>
+          </div>
+        {{/if}}
+
+        <section class="wf-card" style="margin-top:20px">
+          <form method="GET" action="/inventory">
+            <div class="wf-pos-filter-row">
+              <div class="wf-field">
+                <label for="inventory-search">Search</label>
+                <input class="wf-input" id="inventory-search" name="q" type="search" value="{{filters.q}}" placeholder="Name or SKU">
+              </div>
+              <div class="wf-field">
+                <label for="inventory-category">Category</label>
+                <select class="wf-select" id="inventory-category" name="category">
+                  <option value="">All categories</option>
+                  {{#each categories}}
+                    <option value="{{id}}" {{#if (eq (toString id) ../filters.category)}}selected{{/if}}>{{name}}</option>
+                  {{/each}}
+                </select>
+              </div>
+              <div class="wf-field">
+                <label for="inventory-status">Status</label>
+                <select class="wf-select" id="inventory-status" name="status">
+                  <option value="">All statuses</option>
+                  <option value="active" {{#if (eq filters.status "active")}}selected{{/if}}>Active</option>
+                  <option value="low" {{#if (eq filters.status "low")}}selected{{/if}}>Low stock</option>
+                  <option value="out" {{#if (eq filters.status "out")}}selected{{/if}}>Out of stock</option>
+                  <option value="expiring" {{#if (eq filters.status "expiring")}}selected{{/if}}>Expiring soon</option>
+                  <option value="inactive" {{#if (eq filters.status "inactive")}}selected{{/if}}>Inactive</option>
+                </select>
+              </div>
+              <div class="wf-actions">
+                <button class="wf-btn wf-btn-primary" type="submit">Apply</button>
+                <a class="wf-btn wf-btn-ghost" href="/inventory">Reset</a>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <section class="wf-card" style="margin-top:20px">
+          <div class="wf-card-head">
+            <div>
+              <h2 class="wf-card-title">Stock items</h2>
+              <p class="wf-card-sub">{{total}} item(s) · page {{pagination.page}} of {{pagination.pageCount}}</p>
+            </div>
+          </div>
+
+          {{#if items.length}}
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead>
+                  <tr><th>Item</th><th>Category</th><th class="wf-num">On hand</th><th class="wf-num">Reorder at</th><th class="wf-num">Unit cost</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                  {{#each items}}
+                    <tr>
+                      <td>
+                        <a class="wf-strong" href="/inventory/items/{{id}}">{{name}}</a>
+                        <div class="wf-muted wf-small"><code>{{sku}}</code>{{#if supplier}} · {{supplier.name}}{{/if}}</div>
+                      </td>
+                      <td>{{#if category}}{{category.name}}{{else}}—{{/if}}</td>
+                      <td class="wf-num">{{quantityOnHand}} {{unit}}</td>
+                      <td class="wf-num">{{reorderThreshold}} {{unit}}</td>
+                      <td class="wf-num">{{formatMoney unitCost}}</td>
+                      <td>
+                        {{#if (eq (toString isActive) "false")}}
+                          <span class="wf-badge wf-badge-neutral">Inactive</span>
+                        {{else}}
+                          {{#if (lte quantityOnHand 0)}}
+                            <span class="wf-badge wf-badge-wine">Out</span>
+                          {{else}}
+                            {{#if (lte quantityOnHand reorderThreshold)}}
+                              <span class="wf-badge wf-badge-amber">Low</span>
+                            {{else}}
+                              <span class="wf-badge wf-badge-sage">OK</span>
+                            {{/if}}
+                          {{/if}}
+                        {{/if}}
+                      </td>
+                      <td><a class="wf-btn wf-btn-sm wf-btn-secondary" href="/inventory/items/{{id}}">Open</a></td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+            <div class="wf-form-actions" style="justify-content:space-between">
+              <span class="wf-muted wf-small">{{pagination.page}} / {{pagination.pageCount}}</span>
+              <span class="wf-actions">
+                {{#if pagination.prev}}<a class="wf-btn wf-btn-sm wf-btn-secondary" href="{{pagination.prev}}">Previous</a>{{/if}}
+                {{#if pagination.next}}<a class="wf-btn wf-btn-sm wf-btn-secondary" href="{{pagination.next}}">Next</a>{{/if}}
+              </span>
+            </div>
+          {{else}}
+            <div class="wf-table-empty">
+              No item matches this filter.
+              {{#if canCreate}}<a href="/inventory/items/new">Add the first item</a>.{{/if}}
+            </div>
+          {{/if}}
+        </section>
+
+        <div class="wf-grid-2" style="margin-top:20px">
+          <section class="wf-card">
+            <div class="wf-card-head"><div><h2 class="wf-card-title">Low-stock items</h2><p class="wf-card-sub">Receive stock before service</p></div></div>
+            {{#if summary.lowRows.length}}
+              <div class="wf-table-wrap">
+                <table class="wf-table">
+                  <thead><tr><th>Item</th><th class="wf-num">On hand</th><th class="wf-num">Reorder</th></tr></thead>
+                  <tbody>
+                    {{#each summary.lowRows}}
+                      <tr><td><a href="/inventory/items/{{id}}">{{name}}</a></td><td class="wf-num">{{quantityOnHand}} {{unit}}</td><td class="wf-num">{{reorderThreshold}} {{unit}}</td></tr>
+                    {{/each}}
+                  </tbody>
+                </table>
+              </div>
+            {{else}}
+              <div class="wf-table-empty">Nothing is below its reorder level.</div>
+            {{/if}}
+          </section>
+          <section class="wf-card">
+            <div class="wf-card-head"><div><h2 class="wf-card-title">Maintenance</h2><p class="wf-card-sub">Supplier and category records</p></div></div>
+            <div class="wf-meta-list">
+              <div class="wf-meta-row"><span class="wf-meta-label">Suppliers</span><span class="wf-meta-value"><a href="/inventory/suppliers">{{suppliers.length}} active</a></span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Categories</span><span class="wf-meta-value"><a href="/inventory/categories">{{categories.length}} defined</a></span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Movements today</span><span class="wf-meta-value">{{summary.movementsToday}}</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Missing recipes</span><span class="wf-meta-value"><a href="/inventory/recipes">{{summary.missingRecipes}} menu item(s)</a></span></div>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

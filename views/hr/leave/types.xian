@@ -1,0 +1,202 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+        {{> hr-nav}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Phase 3 · Leave policy</span>
+            <h1 class="wf-page-title">Leave types</h1>
+            <p class="wf-page-sub">
+              Allowances start empty on purpose. Set a number only when your policy defines one.
+            </p>
+          </div>
+          <div class="wf-actions">
+            <a class="wf-btn wf-btn-secondary" href="/hr/leave">Requests</a>
+          </div>
+        </div>
+
+        {{#if errorMessage}}
+          <div class="wf-alert wf-alert-error" role="alert">
+            <span aria-hidden="true">!</span>
+            <span>{{errorMessage}}</span>
+          </div>
+        {{/if}}
+
+        <div class="wf-alert wf-alert-info" style="margin-bottom:20px">
+          <span aria-hidden="true">i</span>
+          <span>
+            No legal or company entitlement is assumed. A blank annual allowance means the server does not
+            enforce a balance; a number is enforced as calendar days per calendar year.
+          </span>
+        </div>
+
+        {{#if canCreate}}
+          <section class="wf-card" style="margin-bottom:20px">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">Add a leave type</h2>
+                <p class="wf-card-sub">The code is stored on each request</p>
+              </div>
+            </div>
+            <form method="POST" action="/hr/leave/types">
+              <input type="hidden" name="_csrf" value="{{csrfToken}}">
+              <div class="wf-grid-3">
+                <div class="wf-field">
+                  <label for="type-code">Code</label>
+                  <input class="wf-input" id="type-code" name="code" type="text" maxlength="30"
+                         placeholder="e.g. bereavement" value="{{form.code}}">
+                  {{#if errors.code}}<p class="wf-error-text">{{errors.code}}</p>{{/if}}
+                  <p class="wf-help">Lowercase letters, digits and underscores. Generated from the name if blank.</p>
+                </div>
+                <div class="wf-field">
+                  <label for="type-name">Name <span class="wf-help">required</span></label>
+                  <input class="wf-input" id="type-name" name="name" type="text" maxlength="80" required value="{{form.name}}">
+                  {{#if errors.name}}<p class="wf-error-text">{{errors.name}}</p>{{/if}}
+                </div>
+                <div class="wf-field">
+                  <label for="type-allowance">Annual allowance (days)</label>
+                  <input class="wf-input" id="type-allowance" name="annualAllowanceDays" type="number" step="0.5" min="0" max="366"
+                         value="{{form.annualAllowanceDays}}">
+                  {{#if errors.annualAllowanceDays}}<p class="wf-error-text">{{errors.annualAllowanceDays}}</p>{{/if}}
+                </div>
+              </div>
+              <div class="wf-grid-3">
+                <div class="wf-field">
+                  <label for="type-max">Max days per request</label>
+                  <input class="wf-input" id="type-max" name="maxDaysPerRequest" type="number" step="0.5" min="0.5" max="366"
+                         value="{{form.maxDaysPerRequest}}">
+                  {{#if errors.maxDaysPerRequest}}<p class="wf-error-text">{{errors.maxDaysPerRequest}}</p>{{/if}}
+                </div>
+                <div class="wf-field">
+                  <label for="type-approval">Approval</label>
+                  <select class="wf-select" id="type-approval" name="requiresApproval">
+                    <option value="1" {{#unless (eq form.requiresApproval "0")}}selected{{/unless}}>Requires review</option>
+                    <option value="0" {{#if (eq form.requiresApproval "0")}}selected{{/if}}>Auto-approve</option>
+                  </select>
+                </div>
+                <div class="wf-field">
+                  <label for="type-paid">Paid</label>
+                  <select class="wf-select" id="type-paid" name="isPaid">
+                    <option value="0" {{#unless (eq form.isPaid "1")}}selected{{/unless}}>Unpaid (reference only)</option>
+                    <option value="1" {{#if (eq form.isPaid "1")}}selected{{/if}}>Paid (reference only)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="wf-field">
+                <label for="type-description">Description</label>
+                <input class="wf-input" id="type-description" name="description" type="text" maxlength="255" value="{{form.description}}">
+                {{#if errors.description}}<p class="wf-error-text">{{errors.description}}</p>{{/if}}
+              </div>
+              <div class="wf-form-actions">
+                <button class="wf-btn wf-btn-primary" type="submit">Create leave type</button>
+              </div>
+            </form>
+          </section>
+        {{/if}}
+
+        <div class="wf-grid-2">
+          {{#each types}}
+            <section class="wf-card">
+              <div class="wf-card-head">
+                <div>
+                  <h2 class="wf-card-title">{{name}}</h2>
+                  <p class="wf-card-sub"><code>{{code}}</code> · {{#if requiresApproval}}needs review{{else}}auto-approves{{/if}}</p>
+                </div>
+                <span class="wf-badge {{#if isActive}}wf-badge-sage{{else}}wf-badge-neutral{{/if}}">
+                  {{#if isActive}}Active{{else}}Inactive{{/if}}
+                </span>
+              </div>
+
+              {{#if ../canUpdate}}
+                <form method="POST" action="/hr/leave/types/{{id}}">
+                  <input type="hidden" name="_csrf" value="{{../csrfToken}}">
+                  <div class="wf-grid-2">
+                    <div class="wf-field">
+                      <label for="name-{{id}}">Name</label>
+                      <input class="wf-input" id="name-{{id}}" name="name" type="text" maxlength="80" required value="{{name}}">
+                    </div>
+                    <div class="wf-field">
+                      <label for="allowance-{{id}}">Annual allowance</label>
+                      <input class="wf-input" id="allowance-{{id}}" name="annualAllowanceDays" type="number" step="0.5" min="0" max="366"
+                             value="{{annualAllowanceDays}}" placeholder="Not set">
+                    </div>
+                  </div>
+                  <div class="wf-grid-2">
+                    <div class="wf-field">
+                      <label for="max-{{id}}">Max per request</label>
+                      <input class="wf-input" id="max-{{id}}" name="maxDaysPerRequest" type="number" step="0.5" min="0.5" max="366"
+                             value="{{maxDaysPerRequest}}" placeholder="No limit">
+                    </div>
+                    <div class="wf-field">
+                      <label for="approval-{{id}}">Approval</label>
+                      <select class="wf-select" id="approval-{{id}}" name="requiresApproval">
+                        <option value="1" {{#if requiresApproval}}selected{{/if}}>Requires review</option>
+                        <option value="0" {{#unless requiresApproval}}selected{{/unless}}>Auto-approve</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="wf-grid-2">
+                    <div class="wf-field">
+                      <label for="paid-{{id}}">Paid</label>
+                      <select class="wf-select" id="paid-{{id}}" name="isPaid">
+                        <option value="1" {{#if isPaid}}selected{{/if}}>Paid (reference only)</option>
+                        <option value="0" {{#unless isPaid}}selected{{/unless}}>Unpaid (reference only)</option>
+                      </select>
+                    </div>
+                    <div class="wf-field">
+                      <label for="active-{{id}}">Availability</label>
+                      <select class="wf-select" id="active-{{id}}" name="isActive">
+                        <option value="1" {{#if isActive}}selected{{/if}}>Active</option>
+                        <option value="0" {{#unless isActive}}selected{{/unless}}>Inactive</option>
+                      </select>
+                    </div>
+                  </div>
+                  <input type="hidden" name="code" value="{{code}}">
+                  <div class="wf-field">
+                    <label for="description-{{id}}">Description</label>
+                    <input class="wf-input" id="description-{{id}}" name="description" type="text" maxlength="255" value="{{description}}">
+                  </div>
+                  <div class="wf-form-actions">
+                    <button class="wf-btn wf-btn-secondary" type="submit">Save</button>
+                    <span class="wf-help">Balances are recalculated from stored requests.</span>
+                  </div>
+                </form>
+
+                {{#if isActive}}
+                  <form method="POST" action="/hr/leave/types/{{id}}/deactivate" style="margin-top:12px">
+                    <input type="hidden" name="_csrf" value="{{../csrfToken}}">
+                    <button class="wf-btn wf-btn-sm wf-btn-ghost" type="submit">Deactivate type</button>
+                  </form>
+                {{/if}}
+              {{else}}
+                <div class="wf-meta-list">
+                  <div class="wf-meta-row"><span class="wf-meta-label">Annual allowance</span><span class="wf-meta-value">{{#if annualAllowanceDays}}{{annualAllowanceDays}} day(s){{else}}Not set{{/if}}</span></div>
+                  <div class="wf-meta-row"><span class="wf-meta-label">Max per request</span><span class="wf-meta-value">{{#if maxDaysPerRequest}}{{maxDaysPerRequest}} day(s){{else}}No limit{{/if}}</span></div>
+                  <div class="wf-meta-row"><span class="wf-meta-label">Paid</span><span class="wf-meta-value">{{#if isPaid}}Yes{{else}}No{{/if}}</span></div>
+                  <div class="wf-meta-row"><span class="wf-meta-label">Description</span><span class="wf-meta-value">{{#if description}}{{description}}{{else}}—{{/if}}</span></div>
+                </div>
+              {{/if}}
+            </section>
+          {{else}}
+            <section class="wf-card">
+              <div class="wf-card-head">
+                <h2 class="wf-card-title">No leave types</h2>
+              </div>
+              <p class="wf-muted wf-small">Create one to start accepting leave requests.</p>
+            </section>
+          {{/each}}
+        </div>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

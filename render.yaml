@@ -1,0 +1,59 @@
+# Render Blueprint — Wildflour Resto OS (XianFire: Express + Sequelize + MySQL)
+#
+# Render Dashboard -> New -> Blueprint -> pick this repository -> Apply.
+# Secret values are never stored in this file: every `sync: false` key is
+# prompted in the dashboard on first apply (and kept encrypted afterwards).
+#
+# Render does NOT offer managed MySQL. Point DB_* at an external MySQL 8
+# instance with a public endpoint; see docs/render-deployment.md.
+services:
+  - type: web
+    name: wildflour-resto-os
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm ci --omit=dev
+    # The Free plan has no preDeployCommand, so pending migrations and the
+    # idempotent role/permission seed run at start. Both are safe to repeat and
+    # never reset or overwrite existing accounts, records or passwords.
+    startCommand: npm run db:migrate && npm run db:seed && node index.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22.23.5"
+      - key: DB_LOGGING
+        value: "false"
+      # Rendering the session secret here keeps it out of the repo and out of
+      # this file; changing it signs every user out.
+      - key: SESSION_SECRET
+        generateValue: true
+      # External managed MySQL endpoint (never the development database).
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      # Managed MySQL normally requires TLS.
+      - key: DB_SSL
+        value: "true"
+      - key: DB_SSL_VERIFY
+        value: "true"
+      # Provider CA certificate (PEM). Literal "\n" is accepted for one-line
+      # entry. Leave empty to validate against the system trust store.
+      - key: DB_SSL_CA
+        sync: false
+      # Used by `npm run db:seed` only when the administrator does not exist.
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_NAME
+        value: System Administrator

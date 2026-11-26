@@ -1,0 +1,115 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Inventory</span>
+            <h1 class="wf-page-title">{{#if (eq mode "edit")}}Edit item{{else}}New inventory item{{/if}}</h1>
+            <p class="wf-page-sub">Stock quantities change only through recorded movements, never by editing the form.</p>
+          </div>
+          <div class="wf-actions"><a class="wf-btn wf-btn-secondary" href="/inventory">Back to inventory</a></div>
+        </div>
+
+        {{#if errorMessage}}
+          <div class="wf-alert wf-alert-error" role="alert"><span aria-hidden="true">!</span><span>{{errorMessage}}</span></div>
+        {{/if}}
+
+        <section class="wf-card">
+          <form method="POST" action="{{#if (eq mode "edit")}}/inventory/items/{{form.id}}{{else}}/inventory/items{{/if}}" novalidate>
+            <input type="hidden" name="_csrf" value="{{csrfToken}}">
+
+            <div class="wf-grid-3">
+              <div class="wf-field">
+                <label for="item-name">Item name <span class="wf-help">required</span></label>
+                <input class="wf-input" id="item-name" name="name" type="text" maxlength="120" required value="{{form.name}}">
+              </div>
+              <div class="wf-field">
+                <label for="item-sku">SKU <span class="wf-help">required</span></label>
+                <input class="wf-input" id="item-sku" name="sku" type="text" maxlength="40" required value="{{form.sku}}" {{#if (eq mode "edit")}}readonly{{/if}}>
+                <p class="wf-help">Unique code used in the stock ledger and exports.</p>
+              </div>
+              <div class="wf-field">
+                <label for="item-unit">Unit <span class="wf-help">required</span></label>
+                <select class="wf-select" id="item-unit" name="unit">
+                  {{#each units}}
+                    <option value="{{this}}" {{#if (eq this ../form.unit)}}selected{{/if}}>{{this}}</option>
+                  {{/each}}
+                </select>
+              </div>
+            </div>
+
+            <div class="wf-grid-3">
+              <div class="wf-field">
+                <label for="item-category">Category</label>
+                <select class="wf-select" id="item-category" name="categoryId">
+                  <option value="">Uncategorised</option>
+                  {{#each categories}}
+                    <option value="{{id}}" {{#if (eq (toString id) (toString ../form.categoryId))}}selected{{/if}}>{{name}}</option>
+                  {{/each}}
+                </select>
+              </div>
+              <div class="wf-field">
+                <label for="item-supplier">Default supplier</label>
+                <select class="wf-select" id="item-supplier" name="supplierId">
+                  <option value="">None</option>
+                  {{#each suppliers}}
+                    <option value="{{id}}" {{#if (eq (toString id) (toString ../form.supplierId))}}selected{{/if}}>{{name}}</option>
+                  {{/each}}
+                </select>
+              </div>
+              <div class="wf-field">
+                <label for="item-expiry">Expiration date</label>
+                <input class="wf-input" id="item-expiry" name="expiresAt" type="date" value="{{form.expiresAt}}">
+                <p class="wf-help">Optional. Shown in expiry warnings.</p>
+              </div>
+            </div>
+
+            <div class="wf-grid-3">
+              {{#if (eq mode "create")}}
+                <div class="wf-field">
+                  <label for="item-opening">Opening stock</label>
+                  <input class="wf-input" id="item-opening" name="quantityOnHand" type="number" step="0.001" min="0" value="{{form.quantityOnHand}}">
+                  <p class="wf-help">Recorded as a receiving movement in the ledger.</p>
+                </div>
+              {{/if}}
+              <div class="wf-field">
+                <label for="item-reorder">Reorder threshold</label>
+                <input class="wf-input" id="item-reorder" name="reorderThreshold" type="number" step="0.001" min="0" value="{{form.reorderThreshold}}">
+              </div>
+              <div class="wf-field">
+                <label for="item-cost">Unit cost</label>
+                <input class="wf-input" id="item-cost" name="unitCost" type="number" step="0.0001" min="0" value="{{form.unitCost}}">
+              </div>
+            </div>
+
+            <div class="wf-grid-2">
+              <div class="wf-field">
+                <label for="item-storage">Storage area</label>
+                <input class="wf-input" id="item-storage" name="storageArea" type="text" maxlength="60" value="{{form.storageArea}}">
+              </div>
+              <div class="wf-field">
+                <label for="item-notes">Notes</label>
+                <input class="wf-input" id="item-notes" name="notes" type="text" maxlength="400" value="{{form.notes}}">
+              </div>
+            </div>
+
+            <div class="wf-form-actions">
+              <button class="wf-btn wf-btn-primary" type="submit">{{#if (eq mode "edit")}}Save changes{{else}}Create item{{/if}}</button>
+              <a class="wf-btn wf-btn-ghost" href="/inventory">Cancel</a>
+            </div>
+          </form>
+        </section>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

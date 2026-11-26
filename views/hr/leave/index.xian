@@ -1,0 +1,124 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+        {{> hr-nav}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Phase 3 · Leave</span>
+            <h1 class="wf-page-title">Leave requests</h1>
+            <p class="wf-page-sub">{{total}} request(s) · {{pendingCount}} awaiting review</p>
+          </div>
+          <div class="wf-actions">
+            <a class="wf-btn wf-btn-primary" href="/hr/leave/new">File leave</a>
+            <a class="wf-btn wf-btn-secondary" href="/hr/leave/types">Leave types</a>
+          </div>
+        </div>
+
+        <section class="wf-card" style="margin-bottom:20px">
+          <form method="GET" action="/hr/leave">
+            <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+              <div class="wf-field" style="flex:0 1 190px;margin-bottom:0">
+                <label for="leave-status">Status</label>
+                <select class="wf-select" id="leave-status" name="status">
+                  <option value="">Any status</option>
+                  {{#each statuses}}
+                    <option value="{{this}}" {{#if (eq this ../filters.status)}}selected{{/if}}>{{titleCase this}}</option>
+                  {{/each}}
+                </select>
+              </div>
+              <div class="wf-field" style="margin-bottom:0">
+                <label for="leave-from">Overlaps from</label>
+                <input class="wf-input" id="leave-from" name="from" type="date" value="{{filters.from}}">
+              </div>
+              <div class="wf-field" style="margin-bottom:0">
+                <label for="leave-to">Until</label>
+                <input class="wf-input" id="leave-to" name="to" type="date" value="{{filters.to}}">
+              </div>
+              <div class="wf-actions">
+                <button class="wf-btn wf-btn-primary" type="submit">Filter</button>
+                <a class="wf-btn wf-btn-ghost" href="/hr/leave">Reset</a>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <section class="wf-card">
+          <div class="wf-card-head">
+            <div>
+              <h2 class="wf-card-title">All requests</h2>
+              <p class="wf-card-sub">Page {{pagination.page}} of {{pagination.pageCount}}</p>
+            </div>
+          </div>
+
+          {{#if rows.length}}
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead>
+                  <tr><th>Employee</th><th>Type</th><th>Dates</th><th class="wf-num">Days</th><th>Status</th><th>Reviewer</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                  {{#each rows}}
+                    <tr>
+                      <td>
+                        <a href="/hr/employees/{{employee.id}}">{{employee.firstName}} {{employee.lastName}}</a>
+                        <div class="wf-muted wf-small">{{employee.employeeNo}}</div>
+                      </td>
+                      <td>{{titleCase leaveType}}</td>
+                      <td>{{formatDate startDate}} → {{formatDate endDate}}</td>
+                      <td class="wf-num">{{daysCount}}</td>
+                      <td>
+                        <span class="wf-badge {{#if (eq status "approved")}}wf-badge-sage{{else}}{{#if (eq status "pending")}}wf-badge-amber{{else}}wf-badge-neutral{{/if}}{{/if}}">
+                          {{titleCase status}}
+                        </span>
+                      </td>
+                      <td>{{#if reviewer}}{{reviewer.name}}{{else}}—{{/if}}</td>
+                      <td>
+                        <a class="wf-btn wf-btn-sm wf-btn-secondary" href="/hr/leave/{{id}}">
+                          {{#if (eq status "pending")}}{{#if ../../canUpdate}}Review{{else}}View{{/if}}{{else}}View{{/if}}
+                        </a>
+                      </td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+
+            {{#if (gt pagination.pageCount 1)}}
+              <div class="wf-actions" style="margin-top:16px">
+                {{#if pagination.previous}}
+                  <a class="wf-btn wf-btn-sm wf-btn-secondary" href="{{pagination.previous}}">Previous</a>
+                {{/if}}
+                {{#each pagination.links}}
+                  <a class="wf-btn wf-btn-sm {{#if active}}wf-btn-primary{{else}}wf-btn-ghost{{/if}}" href="{{href}}">{{number}}</a>
+                {{/each}}
+                {{#if pagination.next}}
+                  <a class="wf-btn wf-btn-sm wf-btn-secondary" href="{{pagination.next}}">Next</a>
+                {{/if}}
+              </div>
+            {{/if}}
+          {{else}}
+            <div class="wf-table-empty">No leave request matches this filter.</div>
+          {{/if}}
+        </section>
+
+        <div class="wf-alert wf-alert-info" style="margin-top:20px">
+          <span aria-hidden="true">i</span>
+          <span>
+            A pending request blocks a second overlapping request for the same employee. Only a role with
+            <code>hr.update</code> may approve or reject, and nobody may review their own request.
+          </span>
+        </div>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

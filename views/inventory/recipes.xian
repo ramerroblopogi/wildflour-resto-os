@@ -1,0 +1,120 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Inventory</span>
+            <h1 class="wf-page-title">Recipes</h1>
+            <p class="wf-page-sub">Map each menu item to the ingredients used for one serving. POS deducts these quantities when an order is paid.</p>
+          </div>
+          <div class="wf-actions"><a class="wf-btn wf-btn-secondary" href="/inventory">Back to inventory</a></div>
+        </div>
+
+        {{#if missing.length}}
+          <div class="wf-alert wf-alert-warn">
+            <span aria-hidden="true">!</span>
+            <span>{{missing.length}} active menu item(s) have no recipe and will not deduct stock: {{#each missing}}{{#if @index}}, {{/if}}{{name}}{{/each}}.</span>
+          </div>
+        {{/if}}
+
+        <section class="wf-card" style="margin-bottom:20px">
+          <form method="GET" action="/inventory/recipes">
+            <div class="wf-pos-filter-row">
+              <div class="wf-field">
+                <label for="recipe-menu">Menu item</label>
+                <select class="wf-select" id="recipe-menu" name="menu" onchange="this.form.submit()">
+                  {{#each menuItems}}
+                    <option value="{{id}}" {{#if (eq id ../selected.id)}}selected{{/if}}>{{name}} ({{sku}})</option>
+                  {{/each}}
+                </select>
+              </div>
+              <div class="wf-actions"><noscript><button class="wf-btn wf-btn-primary" type="submit">Open</button></noscript></div>
+            </div>
+          </form>
+        </section>
+
+        {{#if selected}}
+          <div class="wf-grid-2">
+            <section class="wf-card">
+              <div class="wf-card-head">
+                <div><h2 class="wf-card-title">{{selected.name}}</h2><p class="wf-card-sub">{{selected.recipeLines.length}} ingredient line(s) per serving</p></div>
+                <span class="wf-badge wf-badge-info">{{formatMoney selected.price}}</span>
+              </div>
+
+              {{#if canUpdate}}
+                <form method="POST" action="/inventory/recipes/{{selected.id}}">
+                  <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                  <div class="wf-table-wrap">
+                    <table class="wf-table">
+                      <thead><tr><th>Ingredient</th><th>Quantity per serving</th></tr></thead>
+                      <tbody>
+                        {{#each selected.recipeLines}}
+                          <tr>
+                            <td>
+                              <select class="wf-select" name="inventory_item_id">
+                                <option value="">Remove line</option>
+                                {{#each ../inventoryItems}}
+                                  <option value="{{id}}" {{#if (eq id ../inventoryItemId)}}selected{{/if}}>{{name}} ({{unit}})</option>
+                                {{/each}}
+                              </select>
+                            </td>
+                            <td><input class="wf-input" type="number" step="0.001" min="0" name="quantity" value="{{quantity}}"></td>
+                          </tr>
+                        {{/each}}
+                        {{#each blankRows}}
+                          <tr>
+                            <td>
+                              <select class="wf-select" name="inventory_item_id">
+                                <option value="">Choose ingredient</option>
+                                {{#each ../inventoryItems}}<option value="{{id}}">{{name}} ({{unit}})</option>{{/each}}
+                              </select>
+                            </td>
+                            <td><input class="wf-input" type="number" step="0.001" min="0" name="quantity" placeholder="0.000"></td>
+                          </tr>
+                        {{/each}}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="wf-form-actions">
+                    <button class="wf-btn wf-btn-primary" type="submit">Save recipe</button>
+                    <span class="wf-help">Saving replaces this recipe; historical orders are unchanged.</span>
+                  </div>
+                </form>
+              {{else}}
+                <div class="wf-table-empty">Read-only: your role cannot edit recipes.</div>
+              {{/if}}
+            </section>
+
+            <section class="wf-card">
+              <div class="wf-card-head"><div><h2 class="wf-card-title">Coverage</h2><p class="wf-card-sub">Menu items without recipes</p></div></div>
+              {{#if missing.length}}
+                <div class="wf-table-wrap">
+                  <table class="wf-table">
+                    <thead><tr><th>Menu item</th><th>SKU</th></tr></thead>
+                    <tbody>
+                      {{#each missing}}<tr><td><a href="/inventory/recipes?menu={{id}}">{{name}}</a></td><td><code>{{sku}}</code></td></tr>{{/each}}
+                    </tbody>
+                  </table>
+                </div>
+              {{else}}
+                <div class="wf-table-empty">Every active menu item has an ingredient recipe.</div>
+              {{/if}}
+            </section>
+          </div>
+        {{else}}
+          <section class="wf-card"><div class="wf-table-empty">No active menu items to map yet.</div></section>
+        {{/if}}
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

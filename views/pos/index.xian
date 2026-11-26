@@ -1,0 +1,200 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Phase 4 · Point of sale</span>
+            <h1 class="wf-page-title">POS dashboard</h1>
+            <p class="wf-page-sub">
+              Terminal {{posSettings.terminalId}} · {{menuCount}} available menu item(s) · VAT-inclusive prices at {{posSettings.taxRate}}%
+            </p>
+          </div>
+          <div class="wf-actions">
+            {{#if canCreate}}
+              <a class="wf-btn wf-btn-primary" href="/pos/orders/new">New order</a>
+            {{/if}}
+            <a class="wf-btn wf-btn-secondary" href="/pos/orders">Order history</a>
+            <a class="wf-btn wf-btn-ghost" href="/pos/shifts">Cashier shifts</a>
+          </div>
+        </div>
+
+        <section class="wf-kpi-grid" aria-label="Today's POS totals">
+          <article class="wf-kpi">
+            <div class="wf-kpi-label">Paid sales today</div>
+            <div class="wf-kpi-value">{{formatMoney salesToday}}</div>
+            <div class="wf-kpi-note">{{paidCount}} paid order(s) · Asia/Manila day</div>
+          </article>
+          <article class="wf-kpi">
+            <div class="wf-kpi-label">Open orders</div>
+            <div class="wf-kpi-value {{#if (gt openOrders 0)}}is-warn{{/if}}">{{openOrders}}</div>
+            <div class="wf-kpi-note">waiting for payment</div>
+          </article>
+          <article class="wf-kpi">
+            <div class="wf-kpi-label">VAT included today</div>
+            <div class="wf-kpi-value">{{formatMoney vatToday}}</div>
+            <div class="wf-kpi-note">already inside the menu price</div>
+          </article>
+          <article class="wf-kpi">
+            <div class="wf-kpi-label">Senior / PWD discounts</div>
+            <div class="wf-kpi-value">{{formatMoney discountsToday}}</div>
+            <div class="wf-kpi-note">approved discounts only</div>
+          </article>
+        </section>
+
+        <div class="wf-grid-2" style="align-items:start">
+          <section class="wf-card">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">Cashier shift</h2>
+                <p class="wf-card-sub">One open shift per terminal is enforced by the database</p>
+              </div>
+              <span class="wf-badge {{#if shift}}wf-badge-sage{{else}}wf-badge-amber{{/if}}">
+                {{#if shift}}Open{{else}}Closed{{/if}}
+              </span>
+            </div>
+
+            {{#if shift}}
+              <dl class="wf-pos-facts">
+                <div><dt>Terminal</dt><dd>{{shift.terminal}}</dd></div>
+                <div><dt>Cashier</dt><dd>{{#if shift.employee}}{{shift.employee.firstName}} {{shift.employee.lastName}}{{else}}Employee #{{shift.employeeId}}{{/if}}</dd></div>
+                <div><dt>Opened</dt><dd>{{formatDateTime shift.openedAt}}</dd></div>
+                <div><dt>Opening float</dt><dd>{{formatMoney shift.openingFloat}}</dd></div>
+                <div><dt>Cash sales</dt><dd>{{formatMoney summary.cashSales}}</dd></div>
+                <div><dt>Cash refunds</dt><dd>{{formatMoney summary.cashRefunds}}</dd></div>
+                <div><dt>Expected cash</dt><dd><strong>{{formatMoney summary.expectedCash}}</strong></dd></div>
+                <div><dt>Payments recorded</dt><dd>{{summary.paymentCount}}</dd></div>
+              </dl>
+
+              {{#if isMyShift}}
+                <div class="wf-actions" style="margin-top:14px">
+                  <a class="wf-btn wf-btn-secondary" href="/pos/shifts">Reconcile &amp; close</a>
+                  {{#if canCreate}}<a class="wf-btn wf-btn-primary" href="/pos/orders/new">Start an order</a>{{/if}}
+                </div>
+              {{else}}
+                <div class="wf-alert wf-alert-info" style="margin-top:14px">
+                  <span aria-hidden="true">i</span>
+                  <span>This terminal is open under another employee. A sale can only be recorded by that cashier; an Admin can close the shift.</span>
+                </div>
+              {{/if}}
+            {{else}}
+              <div class="wf-table-empty" style="margin-bottom:14px">
+                No shift is open. Sales cannot be recorded until a cashier opens one with an opening float.
+              </div>
+              {{#if canUpdate}}
+                {{#if currentUser.employeeId}}
+                  <form method="POST" action="/pos/shifts/open" class="wf-pos-inline-form">
+                    <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                    <div class="wf-field">
+                      <label for="opening-float">Opening float (₱)</label>
+                      <input class="wf-input" id="opening-float" name="opening_float" type="number" min="0" max="1000000" step="0.01" value="0.00" required>
+                    </div>
+                    <div class="wf-field">
+                      <label for="opening-notes">Notes (optional)</label>
+                      <input class="wf-input" id="opening-notes" name="notes" type="text" maxlength="255" placeholder="e.g. morning turnover">
+                    </div>
+                    <button class="wf-btn wf-btn-primary" type="submit">Open shift</button>
+                  </form>
+                {{else}}
+                  <div class="wf-alert wf-alert-warn">
+                    <span aria-hidden="true">!</span>
+                    <span>Your account has no linked employee record, so you cannot open a cashier shift. Managers and administrators can still approve discounts, voids and refunds.</span>
+                  </div>
+                {{/if}}
+              {{/if}}
+            {{/if}}
+          </section>
+
+          <section class="wf-card">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">Seated reservations ready to order</h2>
+                <p class="wf-card-sub">Only a seated reservation can become a POS order</p>
+              </div>
+              <span class="wf-badge wf-badge-info">{{readyReservations.length}}</span>
+            </div>
+
+            {{#if readyReservations.length}}
+              <div class="wf-table-wrap">
+                <table class="wf-table">
+                  <thead><tr><th>Reservation</th><th>Guest</th><th class="wf-num">Party</th><th>Time</th><th></th></tr></thead>
+                  <tbody>
+                    {{#each readyReservations}}
+                      <tr>
+                        <td><code>{{code}}</code></td>
+                        <td>{{guestName}}</td>
+                        <td class="wf-num">{{partySize}}</td>
+                        <td>{{formatTime reservationTime}}</td>
+                        <td>
+                          {{#if ../canCreate}}
+                            <a class="wf-btn wf-btn-sm wf-btn-secondary" href="/pos/orders/new?reservation={{id}}{{#if tableId}}&table={{tableId}}{{/if}}">Create order</a>
+                          {{/if}}
+                        </td>
+                      </tr>
+                    {{/each}}
+                  </tbody>
+                </table>
+              </div>
+            {{else}}
+              <div class="wf-table-empty">No seated reservation is waiting for an order. Seat a reservation from the reservation detail page first.</div>
+            {{/if}}
+          </section>
+        </div>
+
+        <section class="wf-card" style="margin-top:20px">
+          <div class="wf-card-head">
+            <div>
+              <h2 class="wf-card-title">Recent orders</h2>
+              <p class="wf-card-sub">Newest first · all statuses</p>
+            </div>
+            <a class="wf-btn wf-btn-sm wf-btn-ghost" href="/pos/orders">Open history</a>
+          </div>
+
+          {{#if recentOrders.length}}
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead>
+                  <tr><th>Order</th><th>Created</th><th>Type</th><th>Cashier</th><th class="wf-num">Total</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                  {{#each recentOrders}}
+                    <tr>
+                      <td><code>{{orderNo}}</code></td>
+                      <td>{{formatDateTime created_at}}</td>
+                      <td>{{titleCase orderType}}{{#if table}} · {{table.label}}{{/if}}</td>
+                      <td>{{#if cashier}}{{cashier.firstName}} {{cashier.lastName}}{{else}}—{{/if}}</td>
+                      <td class="wf-num">{{formatMoney total}}</td>
+                      <td>
+                        <span class="wf-badge {{#if (eq status "paid")}}wf-badge-sage{{else}}{{#if (eq status "voided")}}wf-badge-neutral{{else}}{{#if (eq status "refunded")}}wf-badge-amber{{else}}wf-badge-info{{/if}}{{/if}}{{/if}}">{{titleCase status}}</span>
+                      </td>
+                      <td><a class="wf-btn wf-btn-sm wf-btn-ghost" href="/pos/orders/{{id}}">Open</a></td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+          {{else}}
+            <div class="wf-table-empty">No POS order has been created yet.</div>
+          {{/if}}
+        </section>
+
+        <div class="wf-alert wf-alert-info" style="margin-top:20px">
+          <span aria-hidden="true">i</span>
+          <span>
+            Prices include VAT. Senior/PWD discounts are computed on the VAT-exempt amount and require
+            Admin approval before payment. This is an internal sales record, not a BIR/ATP invoice.
+          </span>
+        </div>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

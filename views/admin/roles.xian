@@ -1,0 +1,86 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Administration</span>
+            <h1 class="wf-page-title">Roles &amp; permissions</h1>
+            <p class="wf-page-sub">Exactly five active roles. Permissions are enforced on every backend route, not just hidden in the navigation.</p>
+          </div>
+          <div class="wf-actions"><a class="wf-btn wf-btn-secondary" href="/admin/users">Users &amp; accounts</a></div>
+        </div>
+
+        {{#if canUpdate}}
+          <div class="wf-alert wf-alert-info">
+            <span aria-hidden="true">i</span>
+            <span>Admin permissions are fixed. The Admin module can only be granted to the Admin role. Saving a role replaces its module flags with the checked boxes.</span>
+          </div>
+        {{/if}}
+
+        <div class="wf-grid-2">
+          {{#each roles}}
+            <section class="wf-card" style="margin-top:20px">
+              <div class="wf-card-head">
+                <div>
+                  <h2 class="wf-card-title">{{name}}</h2>
+                  <p class="wf-card-sub"><code>{{slug}}</code> · {{description}}</p>
+                </div>
+                {{#if isAdmin}}<span class="wf-badge wf-badge-wine">Full access</span>{{else}}<span class="wf-badge wf-badge-info">Least privilege</span>{{/if}}
+              </div>
+
+              {{#if isAdmin}}
+                <div class="wf-table-wrap">
+                  <table class="wf-table">
+                    <thead><tr><th>Module</th><th>View</th><th>Create</th><th>Update</th><th>Approve</th></tr></thead>
+                    <tbody>
+                      {{#each rows}}
+                        <tr><td>{{titleCase module}}</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+                      {{/each}}
+                    </tbody>
+                  </table>
+                </div>
+              {{else}}
+                <form method="POST" action="/admin/roles/{{slug}}/permissions">
+                  <input type="hidden" name="_csrf" value="{{../csrfToken}}">
+                  <div class="wf-table-wrap">
+                    <table class="wf-table">
+                      <thead><tr><th>Module</th><th>View</th><th>Create</th><th>Update</th><th>Approve</th></tr></thead>
+                      <tbody>
+                        {{#each rows}}
+                          <tr>
+                            <td>{{titleCase module}}</td>
+                            {{#if (eq module "admin")}}
+                              <td colspan="4"><span class="wf-muted wf-small">Admin-only module</span></td>
+                            {{else}}
+                              <td><input type="checkbox" name="{{module}}_view" value="1" {{#if canView}}checked{{/if}} {{#if (eq module "dashboard")}}disabled{{/if}}></td>
+                              <td><input type="checkbox" name="{{module}}_create" value="1" {{#if canCreate}}checked{{/if}}></td>
+                              <td><input type="checkbox" name="{{module}}_update" value="1" {{#if canUpdate}}checked{{/if}}></td>
+                              <td><input type="checkbox" name="{{module}}_delete" value="1" {{#if canDelete}}checked{{/if}}></td>
+                            {{/if}}
+                          </tr>
+                        {{/each}}
+                      </tbody>
+                    </table>
+                  </div>
+                  {{#if ../canUpdate}}
+                    <div class="wf-form-actions"><button class="wf-btn wf-btn-sm wf-btn-primary" type="submit">Save {{name}}</button></div>
+                  {{/if}}
+                </form>
+              {{/if}}
+            </section>
+          {{/each}}
+        </div>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

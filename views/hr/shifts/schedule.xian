@@ -1,0 +1,101 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+        {{> hr-nav}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Phase 3 · Scheduling</span>
+            <h1 class="wf-page-title">Weekly schedule</h1>
+            <p class="wf-page-sub">{{week.from}} → {{week.to}} · {{policy.timezone}}</p>
+          </div>
+          <div class="wf-actions">
+            <a class="wf-btn wf-btn-secondary" href="{{previousWeek}}">← Previous</a>
+            <a class="wf-btn wf-btn-secondary" href="{{nextWeek}}">Next →</a>
+            {{#if canCreate}}
+              <a class="wf-btn wf-btn-primary" href="/hr/shifts/new">Schedule a shift</a>
+            {{/if}}
+          </div>
+        </div>
+
+        <section class="wf-card" style="margin-bottom:20px">
+          <form method="GET" action="/hr/shifts/schedule">
+            <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+              <div class="wf-field" style="margin-bottom:0">
+                <label for="week-of">Week of</label>
+                <input class="wf-input" id="week-of" name="weekOf" type="date" value="{{week.from}}">
+              </div>
+              <div class="wf-field" style="flex:0 1 240px;margin-bottom:0">
+                <label for="schedule-employee">Employee</label>
+                <select class="wf-select" id="schedule-employee" name="employeeId">
+                  <option value="">All employees</option>
+                  {{#each employees}}
+                    <option value="{{id}}" {{#if (eq id ../filters.employeeId)}}selected{{/if}}>{{lastName}}, {{firstName}}</option>
+                  {{/each}}
+                </select>
+              </div>
+              <div class="wf-actions">
+                <button class="wf-btn wf-btn-primary" type="submit">Show week</button>
+                <a class="wf-btn wf-btn-ghost" href="/hr/shifts/schedule">This week</a>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <div class="wf-grid-3">
+          {{#each week.days}}
+            <section class="wf-card">
+              <div class="wf-card-head">
+                <div>
+                  <h2 class="wf-card-title">{{weekday}}</h2>
+                  <p class="wf-card-sub">{{formatDate date}}</p>
+                </div>
+                {{#if isToday}}<span class="wf-badge wf-badge-sage">today</span>{{else}}<span class="wf-badge wf-badge-neutral">{{shifts.length}}</span>{{/if}}
+              </div>
+
+              {{#if shifts.length}}
+                <div class="wf-stack" style="gap:10px">
+                  {{#each shifts}}
+                    <div style="border:1px solid var(--wf-line);border-radius:8px;padding:10px">
+                      <div class="wf-strong">{{employee.firstName}} {{employee.lastName}}</div>
+                      <div class="wf-small wf-muted">{{formatTime startTime}}–{{formatTime endTime}}{{#if station}} · {{station}}{{/if}}</div>
+                      <div style="margin-top:6px">
+                        <span class="wf-badge {{#if (eq status "scheduled")}}wf-badge-sage{{else}}{{#if (eq status "cancelled")}}wf-badge-neutral{{else}}wf-badge-amber{{/if}}{{/if}}">
+                          {{titleCase status}}
+                        </span>
+                        {{#if ../../canUpdate}}
+                          {{#if (eq status "scheduled")}}
+                            <a class="wf-btn wf-btn-sm wf-btn-ghost" href="/hr/shifts/{{id}}/edit">Edit</a>
+                          {{/if}}
+                        {{/if}}
+                      </div>
+                    </div>
+                  {{/each}}
+                </div>
+              {{else}}
+                <p class="wf-muted wf-small">No shift.</p>
+              {{/if}}
+            </section>
+          {{/each}}
+        </div>
+
+        <div class="wf-alert wf-alert-info" style="margin-top:20px">
+          <span aria-hidden="true">i</span>
+          <span>
+            The grid shows every shift for the selected week, including cancelled rows so the history stays
+            readable. Overlapping assignments for the same employee are prevented at creation time.
+          </span>
+        </div>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,7 @@
+<footer class="wf-footer">
+  <p>{{#if brand}}{{brand.disclaimer}}{{else}}Academic project — not affiliated with or endorsed by Wildflour Hospitality Group.{{/if}}</p>
+  <p class="wf-footer-meta">{{#if brand}}{{brand.restaurantName}} · {{brand.branch}}{{/if}} · {{currentYear}}</p>
+</footer>
+<script src="/js/app.js" defer></script>
+</body>
+</html>

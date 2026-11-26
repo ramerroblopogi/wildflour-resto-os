@@ -1,0 +1,103 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Phase 4 · Point of sale</span>
+            <h1 class="wf-page-title">Order history</h1>
+            <p class="wf-page-sub">Search by order number or guest label · Asia/Manila business dates</p>
+          </div>
+          <div class="wf-actions">
+            {{#if canCreate}}<a class="wf-btn wf-btn-primary" href="/pos/orders/new">New order</a>{{/if}}
+            <a class="wf-btn wf-btn-ghost" href="/pos">POS dashboard</a>
+          </div>
+        </div>
+
+        <section class="wf-card" style="margin-bottom:20px">
+          <form method="GET" action="/pos/orders">
+            <div class="wf-pos-filter-row">
+              <div class="wf-field">
+                <label for="order-search">Order number or guest</label>
+                <input class="wf-input" id="order-search" name="q" type="search" value="{{filters.q}}" placeholder="WF-20261126-0001">
+              </div>
+              <div class="wf-field">
+                <label for="order-date">Business date</label>
+                <input class="wf-input" id="order-date" name="date" type="date" value="{{filters.date}}">
+              </div>
+              <div class="wf-field">
+                <label for="order-status">Status</label>
+                <select class="wf-select" id="order-status" name="status">
+                  <option value="">All statuses</option>
+                  <option value="open" {{#if (eq filters.status "open")}}selected{{/if}}>Open</option>
+                  <option value="paid" {{#if (eq filters.status "paid")}}selected{{/if}}>Paid</option>
+                  <option value="voided" {{#if (eq filters.status "voided")}}selected{{/if}}>Voided</option>
+                  <option value="refunded" {{#if (eq filters.status "refunded")}}selected{{/if}}>Refunded</option>
+                </select>
+              </div>
+              <div class="wf-actions">
+                <button class="wf-btn wf-btn-primary" type="submit">Apply</button>
+                <a class="wf-btn wf-btn-ghost" href="/pos/orders">Reset</a>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <section class="wf-card">
+          <div class="wf-card-head">
+            <div>
+              <h2 class="wf-card-title">Orders</h2>
+              <p class="wf-card-sub">
+                {{#if filters.q}}Search results for “{{filters.q}}”{{else}}Business date {{filters.date}}{{/if}}
+                · {{orders.length}} row(s) (max 100)
+              </p>
+            </div>
+          </div>
+
+          {{#if orders.length}}
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead>
+                  <tr><th>Order</th><th>Created</th><th>Type</th><th>Cashier</th><th class="wf-num">Total</th><th>Status</th><th>Receipt</th><th></th></tr>
+                </thead>
+                <tbody>
+                  {{#each orders}}
+                    <tr>
+                      <td>
+                        <code>{{orderNo}}</code>
+                        {{#if guestLabel}}<div class="wf-muted wf-small">{{guestLabel}}</div>{{/if}}
+                      </td>
+                      <td>{{formatDateTime created_at}}</td>
+                      <td>{{titleCase orderType}}{{#if table}} · {{table.label}}{{/if}}</td>
+                      <td>{{#if cashier}}{{cashier.firstName}} {{cashier.lastName}}{{else}}—{{/if}}</td>
+                      <td class="wf-num">{{formatMoney total}}</td>
+                      <td>
+                        <span class="wf-badge {{#if (eq status "paid")}}wf-badge-sage{{else}}{{#if (eq status "voided")}}wf-badge-neutral{{else}}{{#if (eq status "refunded")}}wf-badge-amber{{else}}wf-badge-info{{/if}}{{/if}}{{/if}}">{{titleCase status}}</span>
+                      </td>
+                      <td>{{#if receipt}}<code>{{receipt.receiptNo}}</code>{{else}}—{{/if}}</td>
+                      <td><a class="wf-btn wf-btn-sm wf-btn-secondary" href="/pos/orders/{{id}}">Open</a></td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+          {{else}}
+            <div class="wf-table-empty">
+              No order matches this filter.
+              {{#if canCreate}}<a href="/pos/orders/new">Start a new order</a>.{{/if}}
+            </div>
+          {{/if}}
+        </section>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

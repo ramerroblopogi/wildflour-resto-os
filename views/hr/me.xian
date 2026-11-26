@@ -1,0 +1,221 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+        {{> hr-nav}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">My workspace</span>
+            <h1 class="wf-page-title">My HR</h1>
+            <p class="wf-page-sub">
+              {{employee.firstName}} {{employee.lastName}} · <code>{{employee.employeeNo}}</code> ·
+              {{formatDate today}}
+            </p>
+          </div>
+          <div class="wf-actions">
+            <a class="wf-btn wf-btn-secondary" href="/hr/leave/new">File leave</a>
+          </div>
+        </div>
+
+        <div class="wf-grid-2">
+          <section class="wf-card">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">Today</h2>
+                <p class="wf-card-sub">Clock times are recorded by the server clock in Asia/Manila</p>
+              </div>
+              {{#if attendance.today}}
+                <span class="wf-badge {{#if (eq attendance.today.status "late")}}wf-badge-amber{{else}}wf-badge-sage{{/if}}">
+                  {{titleCase attendance.today.status}}
+                </span>
+              {{else}}
+                <span class="wf-badge wf-badge-neutral">Not clocked in</span>
+              {{/if}}
+            </div>
+
+            <div class="wf-meta-list">
+              <div class="wf-meta-row">
+                <span class="wf-meta-label">Scheduled shift</span>
+                <span class="wf-meta-value">
+                  {{#if shift}}{{formatTime shift.startTime}}–{{formatTime shift.endTime}}{{#if shift.station}} · {{shift.station}}{{/if}}{{else}}No shift scheduled{{/if}}
+                </span>
+              </div>
+              <div class="wf-meta-row">
+                <span class="wf-meta-label">Time in</span>
+                <span class="wf-meta-value">{{#if attendance.today.timeIn}}{{formatDateTime attendance.today.timeIn}}{{else}}—{{/if}}</span>
+              </div>
+              <div class="wf-meta-row">
+                <span class="wf-meta-label">Time out</span>
+                <span class="wf-meta-value">{{#if attendance.today.timeOut}}{{formatDateTime attendance.today.timeOut}}{{else}}—{{/if}}</span>
+              </div>
+              <div class="wf-meta-row">
+                <span class="wf-meta-label">Late</span>
+                <span class="wf-meta-value">{{#if attendance.today}}{{attendance.today.lateMinutes}} min{{else}}—{{/if}}</span>
+              </div>
+              <div class="wf-meta-row">
+                <span class="wf-meta-label">Worked</span>
+                <span class="wf-meta-value">{{#if attendance.today.workedMinutes}}{{attendance.today.workedMinutes}} min{{else}}—{{/if}}</span>
+              </div>
+            </div>
+
+            <div class="wf-actions" style="margin-top:16px">
+              {{#unless attendance.today}}
+                <form method="POST" action="/hr/attendance/clock-in">
+                  <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                  <button class="wf-btn wf-btn-primary" type="submit">Clock in</button>
+                </form>
+              {{/unless}}
+              {{#if attendance.today.timeIn}}
+                {{#unless attendance.today.timeOut}}
+                  <form method="POST" action="/hr/attendance/clock-out">
+                    <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                    <button class="wf-btn wf-btn-secondary" type="submit">Clock out</button>
+                  </form>
+                {{/unless}}
+              {{/if}}
+              <a class="wf-btn wf-btn-ghost" href="/hr/me/attendance">Full history</a>
+            </div>
+          </section>
+
+          <section class="wf-card">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">Leave balance {{year}}</h2>
+                <p class="wf-card-sub">Allowances are configurable; “not set” means no limit is enforced</p>
+              </div>
+              <a class="wf-btn wf-btn-sm wf-btn-secondary" href="/hr/leave/new">Request</a>
+            </div>
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead><tr><th>Type</th><th class="wf-num">Allowance</th><th class="wf-num">Approved</th><th class="wf-num">Pending</th><th class="wf-num">Remaining</th></tr></thead>
+                <tbody>
+                  {{#each balances}}
+                    <tr>
+                      <td>{{name}}</td>
+                      <td class="wf-num">{{#if enforced}}{{allowance}}{{else}}Not set{{/if}}</td>
+                      <td class="wf-num">{{approvedDays}}</td>
+                      <td class="wf-num">{{pendingDays}}</td>
+                      <td class="wf-num">{{#if enforced}}{{remaining}}{{else}}—{{/if}}</td>
+                    </tr>
+                  {{else}}
+                    <tr><td colspan="5">No leave type is configured.</td></tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <div class="wf-grid-2" style="margin-top:20px">
+          <section class="wf-card">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">This week</h2>
+                <p class="wf-card-sub">{{week.from}} → {{week.to}}</p>
+              </div>
+              <a class="wf-btn wf-btn-sm wf-btn-secondary" href="/hr/me/schedule">My schedule</a>
+            </div>
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead><tr><th>Day</th><th>Shift</th></tr></thead>
+                <tbody>
+                  {{#each week.days}}
+                    <tr>
+                      <td>
+                        {{weekday}}
+                        <div class="wf-muted wf-small">{{formatDate date}}</div>
+                      </td>
+                      <td>
+                        {{#each shifts}}
+                          <div>
+                            {{formatTime startTime}}–{{formatTime endTime}}
+                            {{#if station}}· {{station}}{{/if}}
+                            <span class="wf-badge {{#if (eq status "scheduled")}}wf-badge-sage{{else}}wf-badge-neutral{{/if}}">{{titleCase status}}</span>
+                          </div>
+                        {{else}}
+                          <span class="wf-muted wf-small">Rest day</span>
+                        {{/each}}
+                      </td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="wf-card">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">Recent attendance</h2>
+                <p class="wf-card-sub">Last 14 days</p>
+              </div>
+            </div>
+            {{#if attendance.records.length}}
+              <div class="wf-table-wrap">
+                <table class="wf-table">
+                  <thead><tr><th>Date</th><th>In</th><th>Out</th><th class="wf-num">Late</th><th>Status</th></tr></thead>
+                  <tbody>
+                    {{#each attendance.records}}
+                      <tr>
+                        <td>{{formatDate workDate}}</td>
+                        <td>{{#if timeIn}}{{formatDateTime timeIn}}{{else}}—{{/if}}</td>
+                        <td>{{#if timeOut}}{{formatDateTime timeOut}}{{else}}—{{/if}}</td>
+                        <td class="wf-num">{{lateMinutes}} min</td>
+                        <td>{{titleCase status}}</td>
+                      </tr>
+                    {{/each}}
+                  </tbody>
+                </table>
+              </div>
+            {{else}}
+              <div class="wf-table-empty">No attendance recorded in the last 14 days.</div>
+            {{/if}}
+          </section>
+        </div>
+
+        <section class="wf-card" style="margin-top:20px">
+          <div class="wf-card-head">
+            <div>
+              <h2 class="wf-card-title">My leave requests</h2>
+              <p class="wf-card-sub">Only your own requests are listed here</p>
+            </div>
+          </div>
+          {{#if recentLeave.length}}
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead><tr><th>Type</th><th>Dates</th><th class="wf-num">Days</th><th>Status</th><th>Reviewer</th><th></th></tr></thead>
+                <tbody>
+                  {{#each recentLeave}}
+                    <tr>
+                      <td>{{titleCase leaveType}}</td>
+                      <td>{{formatDate startDate}} → {{formatDate endDate}}</td>
+                      <td class="wf-num">{{daysCount}}</td>
+                      <td>
+                        <span class="wf-badge {{#if (eq status "approved")}}wf-badge-sage{{else}}{{#if (eq status "pending")}}wf-badge-amber{{else}}wf-badge-neutral{{/if}}{{/if}}">
+                          {{titleCase status}}
+                        </span>
+                      </td>
+                      <td>{{#if reviewer}}{{reviewer.name}}{{else}}—{{/if}}</td>
+                      <td><a class="wf-btn wf-btn-sm wf-btn-ghost" href="/hr/leave/{{id}}">View</a></td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+          {{else}}
+            <div class="wf-table-empty">You have not filed a leave request.</div>
+          {{/if}}
+        </section>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,50 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+        {{> hr-nav}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">My workspace</span>
+            <h1 class="wf-page-title">My schedule</h1>
+            <p class="wf-page-sub">{{employee.firstName}} {{employee.lastName}} · from two weeks ago</p>
+          </div>
+          <div class="wf-actions">
+            <a class="wf-btn wf-btn-secondary" href="/hr/me">Back to My HR</a>
+          </div>
+        </div>
+
+        <section class="wf-card">
+          {{#if shifts.length}}
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead><tr><th>Date</th><th>Time</th><th>Station</th><th>Status</th></tr></thead>
+                <tbody>
+                  {{#each shifts}}
+                    <tr>
+                      <td>{{formatDate shiftDate}}</td>
+                      <td>{{formatTime startTime}}–{{formatTime endTime}}</td>
+                      <td>{{#if station}}{{station}}{{else}}—{{/if}}</td>
+                      <td>{{titleCase status}}</td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+          {{else}}
+            <div class="wf-table-empty">No shift has been assigned to you.</div>
+          {{/if}}
+        </section>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,52 @@
+{{> head}}
+<body class="wf-auth-body">
+  <main class="wf-auth">
+    <div class="wf-auth-inner">
+      <div class="wf-auth-brand">
+        <span class="wf-brand-mark">WILDFLOUR</span>
+        <span class="wf-brand-sub">Resto OS</span>
+      </div>
+
+      <div class="wf-auth-card">
+        <h1 class="wf-auth-title">Sign in</h1>
+        <p class="wf-auth-sub">Restaurant operations · BGC, Taguig</p>
+
+        {{> flash}}
+        {{#if error}}
+          <div class="wf-alert wf-alert-error" role="alert">
+            <span aria-hidden="true">!</span>
+            <span>{{error}}</span>
+          </div>
+        {{/if}}
+
+        <form method="POST" action="/login" novalidate>
+          <input type="hidden" name="_csrf" value="{{csrfToken}}">
+
+          <div class="wf-field">
+            <label for="email">Email address</label>
+            <input class="wf-input" id="email" name="email" type="email"
+                   value="{{email}}" autocomplete="username" required autofocus>
+          </div>
+
+          <div class="wf-field">
+            <label for="password">Password</label>
+            <input class="wf-input" id="password" name="password" type="password"
+                   autocomplete="current-password" required>
+          </div>
+
+          <button class="wf-btn wf-btn-primary wf-btn-block" type="submit">Sign in</button>
+        </form>
+
+        <div class="wf-auth-links">
+          <a href="/forgot-password">Forgot password?</a>
+          <a href="/register">Need a staff account?</a>
+        </div>
+
+        <p class="wf-auth-note">
+          Accounts are provisioned by an administrator and linked to an employee record
+          and role. Failed attempts are rate-limited and audited.
+        </p>
+      </div>
+    </div>
+  </main>
+{{> footer}}

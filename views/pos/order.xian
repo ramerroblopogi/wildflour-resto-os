@@ -1,0 +1,352 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Phase 4 · POS order</span>
+            <h1 class="wf-page-title">{{order.orderNo}}</h1>
+            <p class="wf-page-sub">
+              {{titleCase order.orderType}}{{#if order.table}} · Table {{order.table.label}}{{/if}}
+              · {{formatDateTime order.created_at}}
+              {{#if order.cashier}} · {{order.cashier.firstName}} {{order.cashier.lastName}}{{/if}}
+            </p>
+          </div>
+          <div class="wf-actions">
+            <span class="wf-badge {{#if (eq order.status "paid")}}wf-badge-sage{{else}}{{#if (eq order.status "voided")}}wf-badge-neutral{{else}}{{#if (eq order.status "refunded")}}wf-badge-amber{{else}}wf-badge-info{{/if}}{{/if}}{{/if}}">{{titleCase order.status}}</span>
+            {{#if order.receipt}}
+              <a class="wf-btn wf-btn-secondary" href="/pos/orders/{{order.id}}/receipt">View receipt</a>
+            {{/if}}
+            <a class="wf-btn wf-btn-ghost" href="/pos/orders">Order history</a>
+          </div>
+        </div>
+
+        {{#unless shift}}
+          <div class="wf-alert wf-alert-error">
+            <span aria-hidden="true">!</span>
+            <span>No cashier shift is open. Payments cannot be recorded until a shift is opened.</span>
+          </div>
+        {{else}}
+          {{#unless isMyShift}}
+            <div class="wf-alert wf-alert-error">
+              <span aria-hidden="true">!</span>
+              <span>Terminal {{shift.terminal}} is open under another employee; only that cashier can add payments.</span>
+            </div>
+          {{/unless}}
+        {{/unless}}
+
+        <div class="wf-pos-order-grid">
+          <section class="wf-card">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">Items</h2>
+                <p class="wf-card-sub">{{order.items.length}} line(s) · prices captured at the time of sale</p>
+              </div>
+            </div>
+
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead><tr><th>Item</th><th class="wf-num">Qty</th><th class="wf-num">Unit</th><th class="wf-num">Line</th><th>Tax</th></tr></thead>
+                <tbody>
+                  {{#each order.items}}
+                    <tr>
+                      <td>
+                        {{itemName}}
+                        {{#if notes}}<div class="wf-muted wf-small">{{notes}}</div>{{/if}}
+                      </td>
+                      <td class="wf-num">{{quantity}}</td>
+                      <td class="wf-num">{{formatMoney unitPrice}}</td>
+                      <td class="wf-num">{{formatMoney lineTotal}}</td>
+                      <td>{{#if isTaxable}}<span class="wf-badge wf-badge-info">VAT</span>{{else}}<span class="wf-badge wf-badge-neutral">Exempt</span>{{/if}}</td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+
+            <dl class="wf-pos-totals" style="margin-top:16px">
+              <div><dt>Subtotal</dt><dd>{{formatMoney order.subtotal}}</dd></div>
+              {{#if (gt order.discountAmount 0)}}
+                <div><dt>Senior / PWD discount{{#if order.discountRate}} ({{order.discountRate}}%){{/if}}</dt><dd>−{{formatMoney order.discountAmount}}</dd></div>
+              {{/if}}
+              <div><dt>VAT included</dt><dd>{{formatMoney order.taxAmount}}</dd></div>
+              <div><dt>Service charge</dt><dd>{{formatMoney order.serviceCharge}}</dd></div>
+              <div class="wf-pos-total-row"><dt>Total</dt><dd>{{formatMoney order.total}}</dd></div>
+              <div><dt>Paid</dt><dd>{{formatMoney paid}}</dd></div>
+              <div><dt>Remaining</dt><dd><strong>{{formatMoney remaining}}</strong></dd></div>
+            </dl>
+
+            <div class="wf-pos-meta">
+              {{#if order.reservation}}
+                <span>Reservation <a href="/reservations/{{order.reservation.id}}">{{order.reservation.code}}</a> · {{order.reservation.status}}</span>
+              {{/if}}
+              {{#if order.guestLabel}}<span>Guest: {{order.guestLabel}}</span>{{/if}}
+              {{#if order.notes}}<span>Notes: {{order.notes}}</span>{{/if}}
+              {{#if order.voidReason}}<span class="wf-text-danger">Voided: {{order.voidReason}}</span>{{/if}}
+              {{#if order.stockDeductedAt}}<span>Stock deducted {{formatDateTime order.stockDeductedAt}}{{#if order.stockRestoredAt}} · restored {{formatDateTime order.stockRestoredAt}}{{/if}}</span>{{/if}}
+              {{#if (eq order.stockFlag "missing_recipe")}}<span class="wf-text-danger">Some items have no recipe; stock was not deducted for them.</span>{{/if}}
+            </div>
+
+            {{#if order.payments.length}}
+              <div class="wf-card-head" style="margin-top:18px">
+                <div><h3 class="wf-card-title" style="font-size:16px">Payments</h3></div>
+              </div>
+              <div class="wf-table-wrap">
+                <table class="wf-table">
+                  <thead><tr><th>Method</th><th class="wf-num">Amount</th><th class="wf-num">Tendered</th><th class="wf-num">Change</th><th>Reference</th><th>Status</th></tr></thead>
+                  <tbody>
+                    {{#each order.payments}}
+                      <tr>
+                        <td>{{titleCase method}}</td>
+                        <td class="wf-num">{{formatMoney amount}}</td>
+                        <td class="wf-num">{{#if tendered}}{{formatMoney tendered}}{{else}}—{{/if}}</td>
+                        <td class="wf-num">{{#if changeDue}}{{formatMoney changeDue}}{{else}}—{{/if}}</td>
+                        <td><code>{{#if referenceNo}}{{referenceNo}}{{else}}—{{/if}}</code></td>
+                        <td><span class="wf-badge {{#if (eq status "recorded")}}wf-badge-sage{{else}}wf-badge-neutral{{/if}}">{{titleCase status}}</span></td>
+                      </tr>
+                    {{/each}}
+                  </tbody>
+                </table>
+              </div>
+            {{/if}}
+
+            {{#if order.refunds.length}}
+              <div class="wf-card-head" style="margin-top:18px">
+                <div><h3 class="wf-card-title" style="font-size:16px">Refunds</h3></div>
+              </div>
+              <div class="wf-table-wrap">
+                <table class="wf-table">
+                  <thead><tr><th>Refund</th><th class="wf-num">Amount</th><th>Method</th><th>Reason</th><th>Status</th></tr></thead>
+                  <tbody>
+                    {{#each order.refunds}}
+                      <tr>
+                        <td><code>{{refundNo}}</code></td>
+                        <td class="wf-num">{{formatMoney amount}}</td>
+                        <td>{{titleCase method}}</td>
+                        <td>{{reason}}</td>
+                        <td><span class="wf-badge wf-badge-amber">{{titleCase status}}</span></td>
+                      </tr>
+                    {{/each}}
+                  </tbody>
+                </table>
+              </div>
+            {{/if}}
+          </section>
+
+          <aside class="wf-pos-actions">
+            {{#if (eq order.status "open")}}
+              <section class="wf-card">
+                <div class="wf-card-head">
+                  <div>
+                    <h2 class="wf-card-title">Senior / PWD discount</h2>
+                    <p class="wf-card-sub">Requires Admin approval</p>
+                  </div>
+                  <span class="wf-badge {{#if (eq order.discountStatus "approved")}}wf-badge-sage{{else}}{{#if (eq order.discountStatus "pending")}}wf-badge-amber{{else}}wf-badge-neutral{{/if}}{{/if}}">
+                    {{titleCase order.discountStatus}}
+                  </span>
+                </div>
+
+                {{#if (eq order.discountStatus "pending")}}
+                  <dl class="wf-pos-facts">
+                    <div><dt>Type</dt><dd>{{titleCase order.discountType}}</dd></div>
+                    <div><dt>ID reference</dt><dd><code>{{order.discountReference}}</code></dd></div>
+                    <div><dt>Holder</dt><dd>{{order.discountHolderName}}</dd></div>
+                    <div><dt>Discount</dt><dd>−{{formatMoney order.discountAmount}}</dd></div>
+                    <div><dt>New total</dt><dd><strong>{{formatMoney order.total}}</strong></dd></div>
+                  </dl>
+
+                  {{#if canApprove}}
+                    <div class="wf-actions" style="margin-top:14px">
+                      <form class="wf-inline-form" method="POST" action="/pos/orders/{{order.id}}/discount/approve">
+                        <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                        <input type="hidden" name="decision" value="approve">
+                        <button class="wf-btn wf-btn-primary" type="submit">Approve discount</button>
+                      </form>
+                      <form class="wf-inline-form" method="POST" action="/pos/orders/{{order.id}}/discount/approve" data-confirm="Reject this discount request and return the order to full price?">
+                        <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                        <input type="hidden" name="decision" value="reject">
+                        <button class="wf-btn wf-btn-secondary" type="submit">Reject</button>
+                      </form>
+                    </div>
+                  {{else}}
+                    <div class="wf-alert wf-alert-info" style="margin-top:12px">
+                      <span aria-hidden="true">i</span>
+                      <span>Waiting for an Admin. Payment is blocked until this is approved.</span>
+                    </div>
+                  {{/if}}
+                {{else}}
+                  {{#if canUpdate}}
+                    {{#unless order.receipt}}
+                      <form method="POST" action="/pos/orders/{{order.id}}/discount" class="wf-pos-inline-form">
+                        <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                        <div class="wf-field">
+                          <label for="discount-type">Discount type</label>
+                          <select class="wf-select" id="discount-type" name="discount_type" required>
+                            <option value="">Select…</option>
+                            <option value="senior">Senior Citizen ({{posSettings.seniorRate}}%)</option>
+                            <option value="pwd">PWD ({{posSettings.pwdRate}}%)</option>
+                          </select>
+                        </div>
+                        <div class="wf-field">
+                          <label for="discount-reference">ID number</label>
+                          <input class="wf-input" id="discount-reference" name="discount_reference" type="text" minlength="4" maxlength="80" required>
+                        </div>
+                        <div class="wf-field">
+                          <label for="discount-holder">Name on ID</label>
+                          <input class="wf-input" id="discount-holder" name="discount_holder_name" type="text" minlength="2" maxlength="120" required>
+                        </div>
+                        <button class="wf-btn wf-btn-secondary" type="submit">Request approval</button>
+                      </form>
+                      <p class="wf-help">The ID is stored for audit and masked in audit entries. VAT is removed before the percentage is applied.</p>
+                    {{/unless}}
+                  {{/if}}
+                {{/if}}
+              </section>
+
+              {{#if order.receipt}}
+                <div class="wf-alert wf-alert-success">
+                  <span aria-hidden="true">✓</span>
+                  <span>This order is fully paid. Receipt {{order.receipt.receiptNo}} has been issued.</span>
+                </div>
+              {{else}}
+                <section class="wf-card">
+                  <div class="wf-card-head">
+                    <div>
+                      <h2 class="wf-card-title">Record payment</h2>
+                      <p class="wf-card-sub">Cash, GCash, Maya, bank transfer or external card</p>
+                    </div>
+                  </div>
+
+                  {{#if (eq order.discountStatus "pending")}}
+                    <div class="wf-alert wf-alert-warn">
+                      <span aria-hidden="true">!</span>
+                      <span>Payment is blocked while the discount is waiting for approval.</span>
+                    </div>
+                  {{else}}
+                    {{#if canUpdate}}
+                      <form method="POST" action="/pos/orders/{{order.id}}/payments" class="wf-pos-inline-form" data-payment-form>
+                        <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                        <input type="hidden" name="request_key" value="{{paymentRequestKey}}">
+
+                        <div class="wf-field">
+                          <label for="payment-method">Payment method</label>
+                          <select class="wf-select" id="payment-method" name="method" data-payment-method required>
+                            <option value="cash">Cash</option>
+                            <option value="gcash">GCash</option>
+                            <option value="maya">Maya</option>
+                            <option value="bank_transfer">Bank transfer</option>
+                            <option value="card_external">External card</option>
+                          </select>
+                        </div>
+
+                        <div class="wf-field">
+                          <label for="payment-amount">Amount applied (₱)</label>
+                          <input class="wf-input" id="payment-amount" name="amount" type="number" min="0.01" max="{{order.total}}" step="0.01" value="{{remaining}}" required>
+                        </div>
+
+                        <div class="wf-field" data-cash-field>
+                          <label for="payment-tendered">Cash tendered (₱)</label>
+                          <input class="wf-input" id="payment-tendered" name="tendered" type="number" min="0.01" step="0.01" value="{{remaining}}" data-tendered>
+                          <div class="wf-pos-quickfill">
+                            <button class="wf-btn wf-btn-sm wf-btn-ghost" type="button" data-fill-cash="{{remaining}}">Exact</button>
+                            <button class="wf-btn wf-btn-sm wf-btn-ghost" type="button" data-fill-cash="500">₱500</button>
+                            <button class="wf-btn wf-btn-sm wf-btn-ghost" type="button" data-fill-cash="1000">₱1,000</button>
+                          </div>
+                          <p class="wf-help" data-change-preview>Change preview: ₱0.00</p>
+                        </div>
+
+                        <div class="wf-field" data-reference-field hidden>
+                          <label for="payment-reference">Reference number</label>
+                          <input class="wf-input" id="payment-reference" name="reference_no" type="text" minlength="4" maxlength="80" placeholder="GCash / bank / approval code">
+                        </div>
+
+                        <button class="wf-btn wf-btn-primary wf-btn-block" type="submit">Record payment</button>
+                      </form>
+                      <p class="wf-help">Nothing is charged automatically. This records the payment the cashier already received.</p>
+                    {{else}}
+                      <div class="wf-table-empty">Your role can view this order but cannot record payments.</div>
+                    {{/if}}
+                  {{/if}}
+                </section>
+              {{/if}}
+
+              {{#if canApprove}}
+                <section class="wf-card">
+                  <div class="wf-card-head">
+                    <div>
+                      <h2 class="wf-card-title">Void order</h2>
+                      <p class="wf-card-sub">Unpaid orders only · Admin authorization</p>
+                    </div>
+                  </div>
+                  <form method="POST" action="/pos/orders/{{order.id}}/void" class="wf-pos-inline-form" data-confirm="Void this entire order? This cannot be undone.">
+                    <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                    <div class="wf-field">
+                      <label for="void-reason">Reason</label>
+                      <input class="wf-input" id="void-reason" name="reason" type="text" minlength="5" maxlength="255" required>
+                    </div>
+                    <button class="wf-btn wf-btn-secondary" type="submit">Void order</button>
+                  </form>
+                </section>
+              {{/if}}
+            {{/if}}
+
+            {{#if (eq order.status "paid")}}
+              {{#if canApprove}}
+                <section class="wf-card">
+                  <div class="wf-card-head">
+                    <div>
+                      <h2 class="wf-card-title">Refund order</h2>
+                      <p class="wf-card-sub">Full refund · Admin authorization · receipt stays on file</p>
+                    </div>
+                  </div>
+                  <form method="POST" action="/pos/orders/{{order.id}}/refund" class="wf-pos-inline-form" data-confirm="Process a full refund for {{formatMoney order.total}}? The receipt is kept and the order becomes refunded.">
+                    <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                    <div class="wf-field">
+                      <label for="refund-method">Refund method</label>
+                      <select class="wf-select" id="refund-method" name="method" required>
+                        <option value="cash">Cash</option>
+                        <option value="gcash">GCash</option>
+                        <option value="maya">Maya</option>
+                        <option value="bank_transfer">Bank transfer</option>
+                        <option value="card_external">External card</option>
+                      </select>
+                    </div>
+                    <div class="wf-field">
+                      <label for="refund-reason">Reason</label>
+                      <input class="wf-input" id="refund-reason" name="reason" type="text" minlength="5" maxlength="255" required>
+                    </div>
+                    <button class="wf-btn wf-btn-secondary" type="submit">Refund {{formatMoney order.total}}</button>
+                  </form>
+                </section>
+              {{/if}}
+            {{/if}}
+
+            {{#if (eq order.status "voided")}}
+              <div class="wf-alert wf-alert-info">
+                <span aria-hidden="true">i</span>
+                <span>This order was voided{{#if order.voidedBy}} by user #{{order.voidedBy}}{{/if}}. No payment exists.</span>
+              </div>
+            {{/if}}
+
+            {{#if (eq order.status "refunded")}}
+              <div class="wf-alert wf-alert-info">
+                <span aria-hidden="true">i</span>
+                <span>This order was refunded. The original receipt remains available for audit.</span>
+              </div>
+            {{/if}}
+          </aside>
+        </div>
+      </main>
+
+      <script src="/js/pos.js" defer></script>
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

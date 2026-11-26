@@ -1,0 +1,144 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Administration</span>
+            <h1 class="wf-page-title">System health</h1>
+            <p class="wf-page-sub">Live diagnostics for this installation. Visible only to roles with admin view permission.</p>
+          </div>
+          <div class="wf-actions">
+            <a class="wf-btn wf-btn-secondary" href="/dashboard">Back to dashboard</a>
+          </div>
+        </div>
+
+        <div class="wf-kpi-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+          <article class="wf-kpi">
+            <div class="wf-kpi-label">Database</div>
+            <div class="wf-kpi-value" style="font-size:22px">MySQL {{database.version}}</div>
+            <div class="wf-kpi-note">{{database.name}}</div>
+          </article>
+          <article class="wf-kpi">
+            <div class="wf-kpi-label">Tables</div>
+            <div class="wf-kpi-value">{{database.tables.length}}</div>
+            <div class="wf-kpi-note">approx. row counts below</div>
+          </article>
+          <article class="wf-kpi">
+            <div class="wf-kpi-label">Migrations</div>
+            <div class="wf-kpi-value">{{migrations.length}}</div>
+            <div class="wf-kpi-note">applied batches</div>
+          </article>
+          <article class="wf-kpi">
+            <div class="wf-kpi-label">Uptime</div>
+            <div class="wf-kpi-value" style="font-size:22px">{{runtime.uptimeSeconds}}s</div>
+            <div class="wf-kpi-note">{{runtime.memoryMb}} MB RSS</div>
+          </article>
+        </div>
+
+        <div class="wf-grid-2">
+          <section class="wf-card">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">Record counts</h2>
+                <p class="wf-card-sub">Actual rows in the connected database</p>
+              </div>
+            </div>
+            <div class="wf-meta-list">
+              <div class="wf-meta-row"><span class="wf-meta-label">Users</span><span class="wf-meta-value">{{counts.users}}</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Roles</span><span class="wf-meta-value">{{counts.roles}}</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Employees</span><span class="wf-meta-value">{{counts.employees}}</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Menu items</span><span class="wf-meta-value">{{counts.menuItems}}</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Inventory items</span><span class="wf-meta-value">{{counts.inventoryItems}}</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Settings</span><span class="wf-meta-value">{{counts.settings}}</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Audit entries</span><span class="wf-meta-value">{{counts.auditEntries}}</span></div>
+            </div>
+          </section>
+
+          <section class="wf-card">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">Runtime</h2>
+                <p class="wf-card-sub">Application process information</p>
+              </div>
+            </div>
+            <div class="wf-meta-list">
+              <div class="wf-meta-row"><span class="wf-meta-label">Node.js</span><span class="wf-meta-value">{{runtime.node}}</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Environment</span><span class="wf-meta-value">{{runtime.environment}}</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Session store</span><span class="wf-meta-value">MySQL <code>sessions</code></span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">View engine</span><span class="wf-meta-value">XianFire <code>.xian</code> (Handlebars)</span></div>
+            </div>
+            <div class="wf-alert wf-alert-info" style="margin-top:18px;margin-bottom:0">
+              <span aria-hidden="true">i</span>
+              <span>Approximate row counts come from MySQL's table statistics and may lag behind real counts until a table is analysed.</span>
+            </div>
+          </section>
+        </div>
+
+        <section class="wf-card" style="margin-top:20px">
+          <div class="wf-card-head">
+            <div>
+              <h2 class="wf-card-title">Applied migrations</h2>
+              <p class="wf-card-sub">Recorded in <code>schema_migrations</code></p>
+            </div>
+          </div>
+          {{#if migrations.length}}
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead>
+                  <tr><th>Migration</th><th>Batch</th><th>Applied</th></tr>
+                </thead>
+                <tbody>
+                  {{#each migrations}}
+                    <tr>
+                      <td><code>{{this.name}}</code></td>
+                      <td>{{this.batch}}</td>
+                      <td>{{formatDateTime this.applied_at}}</td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+          {{else}}
+            <div class="wf-table-empty">No migrations recorded.</div>
+          {{/if}}
+        </section>
+
+        <section class="wf-card" style="margin-top:20px">
+          <div class="wf-card-head">
+            <div>
+              <h2 class="wf-card-title">Database tables</h2>
+              <p class="wf-card-sub">Approximate rows from information_schema</p>
+            </div>
+            <span class="wf-badge wf-badge-neutral">{{database.tables.length}} tables</span>
+          </div>
+          <div class="wf-table-wrap">
+            <table class="wf-table">
+              <thead>
+                <tr><th>Table</th><th>Engine</th><th class="wf-num">Approx. rows</th></tr>
+              </thead>
+              <tbody>
+                {{#each database.tables}}
+                  <tr>
+                    <td><code>{{this.name}}</code></td>
+                    <td>{{this.engine}}</td>
+                    <td class="wf-num">{{this.approxRows}}</td>
+                  </tr>
+                {{/each}}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

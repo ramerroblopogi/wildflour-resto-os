@@ -1,0 +1,64 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Phase 2 · Reservations</span>
+            <h1 class="wf-page-title">Reservation Calendar</h1>
+          </div>
+          <div class="wf-actions">
+            {{#if canEdit}}
+              <a class="wf-btn wf-btn-primary" href="/reservations/new">New reservation</a>
+            {{/if}}
+          </div>
+        </div>
+
+        <section class="wf-card">
+          <div class="wf-card-head">
+            <h2 class="wf-card-title">Week of {{formatDate startOfWeek}} – {{formatDate endOfWeek}}</h2>
+            <span class="wf-muted wf-small">{{reservations.length}} reservation(s)</span>
+          </div>
+
+          <div class="wf-table-wrap">
+            <table class="wf-table">
+              <thead>
+                <tr>
+                  {{#each days}}<th>{{date}}</th>{{/each}}
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  {{#each days}}
+                    <td style="vertical-align: top; min-width: 140px">
+                      {{#each reservations}}
+                        <div style="margin-bottom: 6px">
+                          <a href="/reservations/{{id}}"><strong>{{reservationTime}}</strong> {{guestName}}</a>
+                          <div class="wf-muted wf-small">
+                            party of {{partySize}} · {{status}}
+                            {{#each tableAssignments}}· {{table.label}}{{/each}}
+                          </div>
+                        </div>
+                      {{else}}
+                        <span class="wf-muted wf-small">—</span>
+                      {{/each}}
+                    </td>
+                  {{/each}}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

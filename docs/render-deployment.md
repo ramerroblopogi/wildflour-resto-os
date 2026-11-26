@@ -1,0 +1,190 @@
+# Render Deployment — Wildflour Resto OS
+
+**Target:** Render Web Service (native Node runtime) + external managed MySQL 8
+**Entry point:** `index.js` · **Runtime:** Node.js 22.23.5 (pinned in `render.yaml`)
+**Build:** `npm ci --omit=dev` · **Start:** `npm run db:migrate && npm run db:seed && node index.js`
+**Health check:** `GET /healthz` (200 when MySQL answers `SELECT 1`, 503 otherwise)
+
+This document records what was verified on 26 November 2026 and what still
+requires the owner's account actions. It does not claim a live deployment.
+
+---
+
+## 1. What Render can and cannot do for this app
+
+| Need | Render | Result |
+|---|---|---|
+| Long-lived Node process, PORT injected | Web Service (native Node runtime) | Supported |
+| HTTPS + managed TLS certificate | Automatic on `*.onrender.com` | Supported |
+| MySQL database | **Not offered** (Render provides Postgres/Key Value only) | External MySQL required |
+| Persistent filesystem | Not on Free plan; paid plans can attach a disk | Not needed: the app stores no uploads |
+| Sessions | MySQL `sessions` table | Survives restarts and redeploys |
+| Background jobs | None in the app | Not needed |
+
+**Free plan limits that matter here** (Render docs, checked 26 Nov 2026):
+
+- A Free web service **spins down after 15 minutes without traffic**; the next
+  request takes roughly **one minute** to wake and shows a loading page.
+- **750 instance hours/month** per workspace (one always-awake service is ~744 h,
+  so a second Free service will exhaust the allowance).
+- **512 MB RAM / 0.1 CPU**, **5 GB outbound bandwidth**, **500 build minutes**.
+- **Ephemeral filesystem**: files written at runtime are lost on restart or
+  spin-down. This app writes none — menus, receipts and sessions live in MySQL.
+- Free services are explicitly not recommended by Render for production use.
+
+The application is deployable on Free, but "always on" needs a paid instance
+(from $7/month) and database-dependent work stops during a cold start.
+
+---
+
+## 2. MySQL: what is actually available
+
+Render cannot host MySQL for free. Verified options:
+
+| Option | Cost | Notes |
+|---|---|---|
+| **Aiven for MySQL, Developer plan** | **$5/month** | Real managed MySQL 8, always on, 8 GB disk, 1 GB RAM, public TLS endpoint, backups. Recommended. |
+| Aiven for MySQL free tier | **Retired** | No new free MySQL services since **6 Nov 2026**; remaining free services are deleted on **21 Dec 2026**. |
+| PlanetScale | **No free plan** | Paid Base plan only. |
+| TiDB Cloud Starter (MySQL-compatible) | Free quota (5 GiB, 50M RU/month) | MySQL wire protocol, but it is TiDB, not MySQL: DDL/multi-column ALTER limits and untested here. Treat as an experiment, not production. |
+| MySQL inside Render (Docker + disk) | Paid instance + disk ($0.25/GB/mo) | Keeps everything in one place but the database shares the web instance's resources and needs manual backups. |
+| Existing Hostinger MySQL | Already paid | Shared hosting normally refuses remote MySQL connections; if it works, it adds load to the Hostinger production database. Not recommended. |
+
+**No paid service was purchased or activated.** Choose a database before the
+first deploy, otherwise the service cannot boot.
+
+### Database preparation (any provider)
+
+1. Create a MySQL 8 instance in the provider's console.
+2. Create a database and a dedicated user with privileges on that database only.
+3. Allow the public endpoint (`0.0.0.0/0` or the provider's "public access"
+   toggle). Render Free egress IPs are not static, so an IP allow-list cannot be
+   tightened to Render.
+4. Download the provider CA certificate if it is not publicly trusted.
+5. Do **not** import the development database, and never point `DB_*` at the
+   Hostinger production database.
+
+---
+
+## 3. Source repository
+
+The project was not under version control. It is now a Git repository whose
+committed tree contains only runtime source, deployment docs and
+`.env.production.example`.
+
+`.gitignore` excludes `.env`, every other `.env.*` file, `node_modules/`,
+`backups/`, `database/backups/`, `public/uploads/`, `coverage/`, `dist/`, logs
+and `local-login-credentials.txt`. Run `git ls-files | grep -i env` and confirm
+that only `.env.example` and `.env.production.example` appear before pushing.
+
+Pushing a commit to `main` triggers a redeploy (Render's default auto-deploy).
+
+---
+
+## 4. First deployment (owner actions)
+
+1. Sign in to <https://dashboard.render.com> with the GitHub account that owns
+   the repository (official OAuth flow; no token needs to be shared).
+2. **New → Blueprint**, select the `wildflour-resto-os` repository, branch
+   `main`. Render reads `render.yaml`.
+3. Fill the prompted values (they are stored encrypted and never shown in logs):
+   - `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` — from the MySQL provider.
+   - `DB_SSL_CA` — provider CA PEM (optional if publicly trusted).
+   - `ADMIN_EMAIL` — the real administrator address.
+   - `ADMIN_PASSWORD` — a strong unique password (leave empty only if you accept
+     the seeder printing a generated password once in the service log).
+4. Apply the Blueprint and watch the deploy log.
+
+`SESSION_SECRET` is generated by Render, `NODE_ENV=production` and
+`NODE_VERSION=22.23.5` are set by the Blueprint.
+
+### What the start command does on every boot
+
+1. `npm run db:migrate` — creates `schema_migrations` if missing and applies
+   only pending files (`001`–`007`). Re-running is a no-op; nothing is reset.
+2. `npm run db:seed` — idempotent: creates the five roles, the 22 permission
+   rows and the first administrator **only if they are missing**. It never
+   overwrites an existing password or permission matrix.
+3. `node index.js` — binds `0.0.0.0:$PORT`.
+
+Because Render's Free plan has no pre-deploy command, migrations run at start;
+a failed migration fails the deploy instead of serving a half-migrated app.
+
+---
+
+## 5. Security posture on Render
+
+| Control | Status |
+|---|---|
+| HTTPS | Render terminates TLS; `trust proxy = 1`, HSTS enabled in production |
+| Session cookie | `HttpOnly`, `SameSite=Lax`, `Secure` (production), stored in MySQL |
+| CSRF | Token on every mutating form/POST |
+| Password hashing | bcrypt, 12 rounds |
+| SQL injection | Sequelize parameterised queries |
+| XSS | CSP (`default-src 'self'`, no inline scripts), escaped Handlebars output |
+| RBAC | Server-side `requirePermission` on every module route |
+| Secrets | Dashboard env vars only; nothing in Git; health endpoint never echoes errors |
+| Stack traces | Rendered 500 page shows a request id only; details stay in logs |
+
+Do not set `NODE_ENV` to anything other than `production` on Render: secure
+cookies and HSTS are tied to it, and Render serves HTTPS only.
+
+---
+
+## 6. Verification after deploy
+
+Replace `<url>` with the service URL (`https://wildflour-resto-os.onrender.com`
+unless the name was taken).
+
+```bash
+curl -i https://<url>/healthz                  # 200 {"status":"ok",...}
+curl -i https://<url>/login                    # 200, HSTS + CSP headers
+curl -i https://<url>/dashboard                # 302 to /login when signed out
+```
+
+Then, in a browser:
+
+- Sign in as the administrator; open `/admin/system`, `/admin/users`,
+  `/admin/roles`, `/admin/audit`.
+- With one account per role (HR, Inventory, POS, Reservation), confirm the
+  permitted modules return 200 and a forbidden module returns 403.
+- Confirm `/reports/export.csv` downloads and a receipt page renders.
+- Confirm a paid recipe-mapped order deducts stock exactly once and a refund
+  restores it once; a paid reservation-linked order completes the booking.
+- Confirm `npm run db:status` equivalent via `/admin/system` shows 7 applied,
+  0 pending migrations.
+
+Use a disposable record set for these checks; do not create fake financial
+transactions in real business data.
+
+---
+
+## 7. Operations
+
+- **Logs:** Render dashboard → service → Logs (streams also available).
+- **Migrations:** run automatically at boot; for manual control use Render Shell
+  on a paid instance: `npm run db:status`, `npm run migrate`.
+- **Backups:** Render does not back up an external MySQL database. Use the
+  provider's snapshots **and** `npm run db:backup` (writes a `.sql` + `.sha256`
+  into `backups/`). Because the filesystem is ephemeral, download the dump
+  immediately — do not rely on it surviving a restart.
+- **Rollback:** redeploy the previous commit (Render keeps the last two deploys
+  on Free). Schema changes `001`–`007` are additive; restoring the database
+  backup is the safe rollback for migration `007`.
+- **Restart:** Render dashboard → Manual Deploy → Restart; sessions survive
+  because they live in MySQL.
+
+---
+
+## 8. Known limitations of this target
+
+1. Free instance cold starts (~1 min) break the "instant" POS experience; a paid
+   instance removes them.
+2. External MySQL adds network latency to every page that queries the database.
+3. Render cannot restrict inbound traffic on Free; the app's own authentication
+   and RBAC are the only gate.
+4. The database is a single node with no HA on the $5 tier — no uptime SLA.
+5. Dependency advisories recorded in `docs/known-limitations.md` are unchanged
+   by this deployment.
+6. `render.yaml` uses `plan: free`; switching to a paid plan is a dashboard
+   change and does not require a code change.

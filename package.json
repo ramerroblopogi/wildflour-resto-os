@@ -1,0 +1,46 @@
+{
+  "name": "wildflour_restaurant",
+  "version": "1.0.0",
+  "description": "Wildflour Café + Bakery Resto OS — XianFire Framework project",
+  "main": "index.js",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22 <25"
+  },
+  "bin": {
+    "xian": "./bin/xian.js"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "xian": "nodemon index.js",
+    "migrate": "node database/migrate.js",
+    "db:migrate": "node database/migrate.js",
+    "db:status": "node database/migrate.js --status",
+    "db:rollback": "node database/migrate.js --down",
+    "db:seed": "node database/seed.js",
+    "db:backup": "node database/backup.js",
+    "db:test:setup": "node database/testSetup.js",
+    "test": "npm run db:test:setup && node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
+    "create:model": "node create.js model",
+    "create:controller": "node create.js controller",
+    "route:list": "node list-routes.js",
+    "route:cache": "node route-cache.js"
+  },
+  "dependencies": {
+    "bcrypt": "^5.1.0",
+    "connect-flash": "^0.1.1",
+    "dotenv": "^16.6.1",
+    "express": "^4.19.2",
+    "express-session": "^1.17.3",
+    "hbs": "^4.2.0",
+    "inquirer": "^9.2.15",
+    "mysql2": "^3.9.2",
+    "sequelize": "^6.37.3"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "nodemon": "^3.1.0",
+    "supertest": "^6.3.4"
+  }
+}

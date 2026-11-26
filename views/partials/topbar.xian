@@ -1,0 +1,27 @@
+<header class="wf-topbar">
+  <button class="wf-menu-toggle" type="button" data-sidebar-toggle aria-label="Toggle navigation" aria-expanded="false">☰</button>
+
+  <div class="wf-crumb">
+    <span>Resto OS</span>
+    <span aria-hidden="true">/</span>
+    <strong>{{title}}</strong>
+  </div>
+
+  <div class="wf-topbar-right">
+    <span class="wf-env-chip">5 roles · Live</span>
+
+    {{#if currentUser}}
+      <div class="wf-user">
+        <span class="wf-avatar" aria-hidden="true">{{initials currentUser.name}}</span>
+        <span class="wf-user-meta">
+          <span class="wf-user-name">{{currentUser.name}}</span>
+          <span class="wf-user-role">{{#if currentUser.role}}{{currentUser.role.name}}{{else}}No role{{/if}}</span>
+        </span>
+      </div>
+      <form class="wf-inline-form" method="POST" action="/logout">
+        <input type="hidden" name="_csrf" value="{{csrfToken}}">
+        <button class="wf-btn wf-btn-ghost wf-btn-sm" type="submit">Sign out</button>
+      </form>
+    {{/if}}
+  </div>
+</header>

@@ -1,0 +1,130 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+        {{> hr-nav}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Phase 3 · Scheduling</span>
+            <h1 class="wf-page-title">Shifts</h1>
+            <p class="wf-page-sub">{{filters.from}} → {{filters.to}} · overlaps are rejected by the server</p>
+          </div>
+          <div class="wf-actions">
+            {{#if canCreate}}
+              <a class="wf-btn wf-btn-primary" href="/hr/shifts/new">Schedule a shift</a>
+            {{/if}}
+            <a class="wf-btn wf-btn-secondary" href="/hr/shifts/schedule">Weekly grid</a>
+          </div>
+        </div>
+
+        <section class="wf-card" style="margin-bottom:20px">
+          <form method="GET" action="/hr/shifts">
+            <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+              <div class="wf-field" style="margin-bottom:0">
+                <label for="shift-from">From</label>
+                <input class="wf-input" id="shift-from" name="from" type="date" value="{{filters.from}}">
+              </div>
+              <div class="wf-field" style="margin-bottom:0">
+                <label for="shift-to">To</label>
+                <input class="wf-input" id="shift-to" name="to" type="date" value="{{filters.to}}">
+              </div>
+              <div class="wf-field" style="flex:0 1 240px;margin-bottom:0">
+                <label for="shift-employee">Employee</label>
+                <select class="wf-select" id="shift-employee" name="employeeId">
+                  <option value="">All employees</option>
+                  {{#each employees}}
+                    <option value="{{id}}" {{#if (eq id ../filters.employeeId)}}selected{{/if}}>{{lastName}}, {{firstName}}</option>
+                  {{/each}}
+                </select>
+              </div>
+              <div class="wf-actions">
+                <button class="wf-btn wf-btn-primary" type="submit">Apply</button>
+                <a class="wf-btn wf-btn-ghost" href="/hr/shifts">Reset</a>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <section class="wf-card">
+          <div class="wf-card-head">
+            <div>
+              <h2 class="wf-card-title">Scheduled shifts</h2>
+              <p class="wf-card-sub">{{shifts.length}} row(s) · longest shift {{policy.maxShiftMinutes}} minutes</p>
+            </div>
+          </div>
+
+          {{#if shifts.length}}
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead>
+                  <tr><th>Date</th><th>Employee</th><th>Time</th><th>Station</th><th>Status</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                  {{#each shifts}}
+                    <tr>
+                      <td>{{formatDate shiftDate}}</td>
+                      <td>
+                        <a href="/hr/employees/{{employee.id}}">{{employee.firstName}} {{employee.lastName}}</a>
+                        <div class="wf-muted wf-small">{{employee.employeeNo}}</div>
+                      </td>
+                      <td>{{formatTime startTime}}–{{formatTime endTime}}</td>
+                      <td>{{#if station}}{{station}}{{else}}—{{/if}}</td>
+                      <td>
+                        <span class="wf-badge {{#if (eq status "scheduled")}}wf-badge-sage{{else}}{{#if (eq status "cancelled")}}wf-badge-neutral{{else}}wf-badge-amber{{/if}}{{/if}}">
+                          {{titleCase status}}
+                        </span>
+                      </td>
+                      <td>
+                        {{#if ../canUpdate}}
+                          {{#if (eq status "scheduled")}}
+                            <a class="wf-btn wf-btn-sm wf-btn-ghost" href="/hr/shifts/{{id}}/edit">Edit</a>
+                            <form class="wf-inline-form" method="POST" action="/hr/shifts/{{id}}/status">
+                              <input type="hidden" name="_csrf" value="{{../csrfToken}}">
+                              <input type="hidden" name="status" value="completed">
+                              <button class="wf-btn wf-btn-sm wf-btn-secondary" type="submit">Complete</button>
+                            </form>
+                            <form class="wf-inline-form" method="POST" action="/hr/shifts/{{id}}/cancel">
+                              <input type="hidden" name="_csrf" value="{{../csrfToken}}">
+                              <button class="wf-btn wf-btn-sm wf-btn-ghost" type="submit">Cancel</button>
+                            </form>
+                          {{else}}
+                            <span class="wf-muted wf-small">No actions</span>
+                          {{/if}}
+                        {{else}}
+                          <span class="wf-muted wf-small">View only</span>
+                        {{/if}}
+                      </td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+          {{else}}
+            <div class="wf-table-empty">
+              No shift in this range.
+              {{#if canCreate}}<a href="/hr/shifts/new">Schedule the first one</a>.{{/if}}
+            </div>
+          {{/if}}
+        </section>
+
+        <div class="wf-alert wf-alert-info" style="margin-top:20px">
+          <span aria-hidden="true">i</span>
+          <span>
+            A shift is a wall-clock window in {{policy.timezone}}. Two shifts for the same employee may not
+            overlap; the check runs inside a transaction with row locks. The schema stores TIME only, so a
+            shift cannot cross midnight.
+          </span>
+        </div>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,138 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Phase 4 · Cash control</span>
+            <h1 class="wf-page-title">Cashier shifts</h1>
+            <p class="wf-page-sub">Terminal {{terminal}} · one open shift per terminal · cash reconcilation on close</p>
+          </div>
+          <div class="wf-actions">
+            <a class="wf-btn wf-btn-secondary" href="/pos">POS dashboard</a>
+          </div>
+        </div>
+
+        {{#if openShift}}
+          <section class="wf-card" style="margin-bottom:20px">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">Open shift · {{openShift.terminal}}</h2>
+                <p class="wf-card-sub">
+                  Opened {{formatDateTime openShift.openedAt}}
+                  {{#if openShift.employee}} · {{openShift.employee.firstName}} {{openShift.employee.lastName}}{{/if}}
+                </p>
+              </div>
+              <span class="wf-badge wf-badge-sage">Open</span>
+            </div>
+
+            <div class="wf-grid-2" style="align-items:start">
+              <dl class="wf-pos-facts">
+                <div><dt>Opening float</dt><dd>{{formatMoney openSummary.openingFloat}}</dd></div>
+                <div><dt>Cash sales</dt><dd>{{formatMoney openSummary.cashSales}}</dd></div>
+                <div><dt>Non-cash recorded</dt><dd>{{formatMoney (subtract openSummary.totalSales openSummary.cashSales)}}</dd></div>
+                <div><dt>Cash refunds</dt><dd>−{{formatMoney openSummary.cashRefunds}}</dd></div>
+                <div><dt>Expected cash in drawer</dt><dd><strong>{{formatMoney openSummary.expectedCash}}</strong></dd></div>
+                <div><dt>Orders on this shift</dt><dd>{{openSummary.orderCount}}</dd></div>
+              </dl>
+
+              {{#if canUpdate}}
+                <form method="POST" action="/pos/shifts/{{openShift.id}}/close" class="wf-pos-inline-form" data-confirm="Close this shift? The counted cash becomes the permanent reconciliation record.">
+                  <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                  <div class="wf-field">
+                    <label for="closing-cash">Counted cash in drawer (₱)</label>
+                    <input class="wf-input" id="closing-cash" name="closing_cash" type="number" min="0" max="1000000" step="0.01" value="{{openSummary.expectedCash}}" required>
+                  </div>
+                  <div class="wf-field">
+                    <label for="closing-notes">Notes (optional)</label>
+                    <input class="wf-input" id="closing-notes" name="notes" type="text" maxlength="255" placeholder="e.g. short by ₱20, senior discount receipt attached">
+                  </div>
+                  <button class="wf-btn wf-btn-primary" type="submit">Close shift &amp; reconcile</button>
+                  <p class="wf-help">Variance = counted cash − expected cash. A negative variance is a shortage.</p>
+                </form>
+              {{/if}}
+            </div>
+          </section>
+        {{else}}
+          <section class="wf-card" style="margin-bottom:20px">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">Open a shift</h2>
+                <p class="wf-card-sub">Required before any sale can be recorded</p>
+              </div>
+              <span class="wf-badge wf-badge-amber">Closed</span>
+            </div>
+            {{#if canUpdate}}
+              {{#if currentUser.employeeId}}
+                <form method="POST" action="/pos/shifts/open" class="wf-pos-inline-form">
+                  <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                  <div class="wf-field">
+                    <label for="opening-float">Opening float (₱)</label>
+                    <input class="wf-input" id="opening-float" name="opening_float" type="number" min="0" max="1000000" step="0.01" value="0.00" required>
+                  </div>
+                  <div class="wf-field">
+                    <label for="opening-notes">Notes (optional)</label>
+                    <input class="wf-input" id="opening-notes" name="notes" type="text" maxlength="255">
+                  </div>
+                  <button class="wf-btn wf-btn-primary" type="submit">Open shift</button>
+                </form>
+              {{else}}
+                <div class="wf-alert wf-alert-warn">
+                  <span aria-hidden="true">!</span>
+                  <span>Your account has no linked employee record, so you cannot open a shift.</span>
+                </div>
+              {{/if}}
+            {{else}}
+              <div class="wf-table-empty">Your role cannot open a cashier shift.</div>
+            {{/if}}
+          </section>
+        {{/if}}
+
+        <section class="wf-card">
+          <div class="wf-card-head">
+            <div>
+              <h2 class="wf-card-title">Shift history</h2>
+              <p class="wf-card-sub">Most recent 50 · timestamps in Asia/Manila</p>
+            </div>
+          </div>
+
+          {{#if history.length}}
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead>
+                  <tr><th>Terminal</th><th>Cashier</th><th>Opened</th><th>Closed</th><th class="wf-num">Float</th><th class="wf-num">Expected</th><th class="wf-num">Counted</th><th class="wf-num">Variance</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                  {{#each history}}
+                    <tr>
+                      <td>{{terminal}}</td>
+                      <td>{{#if employee}}{{employee.firstName}} {{employee.lastName}}{{else}}—{{/if}}</td>
+                      <td>{{formatDateTime openedAt}}</td>
+                      <td>{{#if closedAt}}{{formatDateTime closedAt}}{{else}}—{{/if}}</td>
+                      <td class="wf-num">{{formatMoney openingFloat}}</td>
+                      <td class="wf-num">{{#if expectedCash}}{{formatMoney expectedCash}}{{else}}—{{/if}}</td>
+                      <td class="wf-num">{{#if closingCash}}{{formatMoney closingCash}}{{else}}—{{/if}}</td>
+                      <td class="wf-num {{#if (lt variance 0)}}wf-text-danger{{/if}}">{{#if variance}}{{formatMoney variance}}{{else}}—{{/if}}</td>
+                      <td><span class="wf-badge {{#if (eq status "open")}}wf-badge-sage{{else}}wf-badge-neutral{{/if}}">{{titleCase status}}</span></td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+          {{else}}
+            <div class="wf-table-empty">No cashier shift has been opened yet.</div>
+          {{/if}}
+        </section>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

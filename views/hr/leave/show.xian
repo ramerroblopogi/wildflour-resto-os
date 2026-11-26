@@ -1,0 +1,112 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+        {{> hr-nav}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Leave request #{{record.id}}</span>
+            <h1 class="wf-page-title">{{titleCase record.leaveType}} leave</h1>
+            <p class="wf-page-sub">
+              {{record.employee.firstName}} {{record.employee.lastName}} ·
+              <code>{{record.employee.employeeNo}}</code>
+            </p>
+          </div>
+          <div class="wf-actions">
+            <a class="wf-btn wf-btn-secondary" href="/hr/leave">All requests</a>
+          </div>
+        </div>
+
+        <div class="wf-grid-2">
+          <section class="wf-card">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">Request</h2>
+                <p class="wf-card-sub">Filed {{formatDateTime record.createdAt}}</p>
+              </div>
+              <span class="wf-badge {{#if (eq record.status "approved")}}wf-badge-sage{{else}}{{#if (eq record.status "pending")}}wf-badge-amber{{else}}wf-badge-neutral{{/if}}{{/if}}">
+                {{titleCase record.status}}
+              </span>
+            </div>
+
+            <div class="wf-meta-list">
+              <div class="wf-meta-row"><span class="wf-meta-label">Type</span><span class="wf-meta-value">{{titleCase record.leaveType}}</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Start</span><span class="wf-meta-value">{{formatDate record.startDate}}</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">End</span><span class="wf-meta-value">{{formatDate record.endDate}}</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Days</span><span class="wf-meta-value">{{record.daysCount}}</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Department</span><span class="wf-meta-value">{{#if record.employee.department}}{{record.employee.department.name}}{{else}}—{{/if}}</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Reason</span><span class="wf-meta-value">{{#if record.reason}}{{record.reason}}{{else}}—{{/if}}</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Reviewer</span><span class="wf-meta-value">{{#if record.reviewer}}{{record.reviewer.name}}{{else}}—{{/if}}</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Reviewed at</span><span class="wf-meta-value">{{formatDateTime record.reviewedAt}}</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Review notes</span><span class="wf-meta-value">{{#if record.reviewNotes}}{{record.reviewNotes}}{{else}}—{{/if}}</span></div>
+            </div>
+          </section>
+
+          <section class="wf-card">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">Actions</h2>
+                <p class="wf-card-sub">Every change is validated on the server and audited</p>
+              </div>
+            </div>
+
+            {{#if (eq record.status "pending")}}
+              {{#if canUpdate}}
+                {{#if owner}}
+                  <div class="wf-alert wf-alert-warn" style="margin-bottom:14px">
+                    <span aria-hidden="true">!</span>
+                    <span>You cannot review your own request. Another authorized reviewer must decide.</span>
+                  </div>
+                {{else}}
+                  <form method="POST" action="/hr/leave/{{record.id}}/decision" style="margin-bottom:16px">
+                    <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                    <div class="wf-field">
+                      <label for="review-notes">Review notes</label>
+                      <input class="wf-input" id="review-notes" name="notes" type="text" maxlength="255">
+                    </div>
+                    <div class="wf-actions">
+                      <button class="wf-btn wf-btn-primary" type="submit" name="decision" value="approve">Approve</button>
+                      <button class="wf-btn wf-btn-secondary" type="submit" name="decision" value="reject">Reject</button>
+                    </div>
+                  </form>
+                {{/if}}
+              {{else}}
+                <p class="wf-muted wf-small">Your role may view this request but not decide it.</p>
+              {{/if}}
+            {{/if}}
+
+            {{#if (or owner canManage)}}
+              {{#if (or (eq record.status "pending") (eq record.status "approved"))}}
+                <hr class="wf-divider">
+                <form method="POST" action="/hr/leave/{{record.id}}/cancel">
+                  <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                  <div class="wf-field">
+                    <label for="cancel-reason">Cancellation reason</label>
+                    <input class="wf-input" id="cancel-reason" name="reason" type="text" maxlength="255">
+                  </div>
+                  <button class="wf-btn wf-btn-secondary" type="submit">Cancel request</button>
+                </form>
+              {{/if}}
+            {{/if}}
+
+            {{#if (eq record.status "cancelled")}}
+              <p class="wf-muted wf-small">This request was cancelled and is now read-only.</p>
+            {{/if}}
+            {{#if (eq record.status "rejected")}}
+              <p class="wf-muted wf-small">This request was rejected and is now read-only.</p>
+            {{/if}}
+          </section>
+        </div>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{{> head}}
+<body class="wf-auth-body">
+  <main class="wf-error-body">
+    <div class="wf-error-inner">
+      <div class="wf-error-code">404</div>
+      <h1 style="margin-top:14px">This page is not on the menu</h1>
+      <p class="wf-muted" style="margin-top:10px">
+        The address does not match any route in this installation.
+      </p>
+      <div class="wf-landing-actions">
+        {{#if currentUser}}
+          <a class="wf-btn wf-btn-primary" href="/dashboard">Back to dashboard</a>
+        {{else}}
+          <a class="wf-btn wf-btn-primary" href="/login">Sign in</a>
+        {{/if}}
+        <a class="wf-btn wf-btn-secondary" href="/">Home</a>
+      </div>
+    </div>
+  </main>
+{{> footer}}

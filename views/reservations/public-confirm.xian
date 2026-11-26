@@ -1,0 +1,56 @@
+{{> head}}
+<body class="wf-body">
+  <main class="wf-auth">
+    <div class="wf-auth-inner">
+      <div class="wf-auth-brand">
+        <span class="wf-brand-mark">WILDFLOUR</span>
+        <span class="wf-brand-sub">Resto OS</span>
+      </div>
+
+      <div class="wf-auth-card">
+        <h1 class="wf-auth-title">Reservation Submitted</h1>
+        <p class="wf-auth-sub">Your request has been received and is pending staff confirmation.</p>
+
+        {{> flash}}
+
+        <div style="margin: 24px 0">
+          <div style="font-size: 24px; font-weight: 600; margin-bottom: 8px">
+            Reservation Code: <code style="background: var(--wf-cream-2); padding: 2px 6px; border-radius: 4px">{{reservation.code}}</code>
+          </div>
+          <p style="color: var(--wf-muted); font-size: 13px; line-height: 1.5">
+            Your reservation has been submitted with a pending status. Staff will review and confirm your booking. You can check the status anytime using the code above.
+          </p>
+        </div>
+
+        <div style="background: var(--wf-cream-2); border: 1px solid var(--wf-line); border-radius: {{wf-radius-sm}}; padding: 16px; margin: 24px 0">
+          <p style="margin: 0; color: var(--wf-ink-2); font-size: 12px">
+            <strong>Note:</strong> This is a reservation request, not a confirmed booking.<br>
+            Staff confirmation is required before the table is reserved.
+          </p>
+        </div>
+
+        {{#if reservation.guest.name}}
+          <p style="margin: 8px 0 0; color: var(--wf-ink-2); font-size: 12px">
+            Guest: {{reservation.guest.name}}{{#if reservation.guest.email}} · {{reservation.guest.email}}{{/if}}{{#if reservation.guest.phone}} · {{reservation.guest.phone}}{{/if}}
+          </p>
+        {{/if}}
+
+        {{#if reservation.tableAssignments.length}}
+          <p style="margin: 8px 0 0; color: var(--wf-ink-2); font-size: 12px">
+            Table{{#if (gt reservation.tableAssignments.length 1)}}s{{/if}} assigned{{#each reservation.tableAssignments}}: {{table.label}}{{/each}}.
+          </p>
+        {{else}}
+          <p style="margin: 8px 0 0; color: var(--wf-ink-2); font-size: 12px">
+            No table assigned yet. Staff will assign one upon confirmation.
+          </p>
+        {{/if}}
+
+        <div style="margin-top: 24px">
+          <a class="wf-btn wf-btn-secondary" href="/reservations">View all reservations</a>
+          <a class="wf-btn wf-btn-primary" href="/dashboard">Return to dashboard</a>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

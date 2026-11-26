@@ -1,0 +1,96 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Administration</span>
+            <h1 class="wf-page-title">Users &amp; accounts</h1>
+            <p class="wf-page-sub">One individual account per employee. No shared logins; permissions come from the assigned role.</p>
+          </div>
+          <div class="wf-actions">
+            <a class="wf-btn wf-btn-secondary" href="/admin/roles">Roles &amp; permissions</a>
+            {{#if canCreate}}<a class="wf-btn wf-btn-primary" href="/admin/users/new">New account</a>{{/if}}
+          </div>
+        </div>
+
+        <section class="wf-card" style="margin-bottom:20px">
+          <form method="GET" action="/admin/users">
+            <div class="wf-pos-filter-row">
+              <div class="wf-field"><label for="user-search">Search</label><input class="wf-input" id="user-search" name="q" type="search" value="{{filters.q}}" placeholder="Name or email"></div>
+              <div class="wf-field">
+                <label for="user-role">Role</label>
+                <select class="wf-select" id="user-role" name="role">
+                  <option value="">All roles</option>
+                  {{#each roles}}<option value="{{id}}" {{#if (eq (toString id) ../filters.role)}}selected{{/if}}>{{name}}</option>{{/each}}
+                </select>
+              </div>
+              <div class="wf-field">
+                <label for="user-status">Status</label>
+                <select class="wf-select" id="user-status" name="status">
+                  <option value="">All statuses</option>
+                  <option value="active" {{#if (eq filters.status "active")}}selected{{/if}}>Active</option>
+                  <option value="inactive" {{#if (eq filters.status "inactive")}}selected{{/if}}>Inactive</option>
+                </select>
+              </div>
+              <div class="wf-actions"><button class="wf-btn wf-btn-primary" type="submit">Apply</button><a class="wf-btn wf-btn-ghost" href="/admin/users">Reset</a></div>
+            </div>
+          </form>
+        </section>
+
+        <section class="wf-card">
+          <div class="wf-card-head"><div><h2 class="wf-card-title">Accounts</h2><p class="wf-card-sub">{{total}} account(s) · page {{pagination.page}} of {{pagination.pageCount}}</p></div></div>
+          {{#if users.length}}
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead><tr><th>Account</th><th>Role</th><th>Employee</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead>
+                <tbody>
+                  {{#each users}}
+                    <tr>
+                      <td><span class="wf-strong">{{name}}</span><div class="wf-muted wf-small">{{email}}</div></td>
+                      <td>{{#if role}}<span class="wf-badge wf-badge-info">{{role.name}}</span>{{else}}<span class="wf-badge wf-badge-wine">No role</span>{{/if}}</td>
+                      <td>{{#if employee}}{{employee.firstName}} {{employee.lastName}}<div class="wf-muted wf-small">{{employee.employeeNo}}</div>{{else}}<span class="wf-muted wf-small">Not linked</span>{{/if}}</td>
+                      <td>{{#if isActive}}<span class="wf-badge wf-badge-sage">Active</span>{{else}}<span class="wf-badge wf-badge-neutral">Inactive</span>{{/if}}</td>
+                      <td>{{#if lastLoginAt}}{{formatDateTime lastLoginAt}}{{else}}Never{{/if}}</td>
+                      <td>
+                        <div class="wf-actions">
+                          {{#if ../canUpdate}}<a class="wf-btn wf-btn-sm wf-btn-secondary" href="/admin/users/{{id}}/edit">Edit</a>{{/if}}
+                          {{#if ../canDelete}}
+                            {{#if (ne id ../currentUserId)}}
+                              <form method="POST" action="/admin/users/{{id}}/toggle">
+                                <input type="hidden" name="_csrf" value="../csrfToken">
+                                <button class="wf-btn wf-btn-sm {{#if isActive}}wf-btn-ghost{{else}}wf-btn-secondary{{/if}}" type="submit" onclick="return confirm('{{#if isActive}}Deactivate{{else}}Activate{{/if}} {{email}}?')">{{#if isActive}}Deactivate{{else}}Activate{{/if}}</button>
+                              </form>
+                            {{/if}}
+                          {{/if}}
+                        </div>
+                      </td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+            <div class="wf-form-actions" style="justify-content:space-between">
+              <span class="wf-muted wf-small">{{pagination.page}} / {{pagination.pageCount}}</span>
+              <span class="wf-actions">
+                {{#if pagination.prev}}<a class="wf-btn wf-btn-sm wf-btn-secondary" href="{{pagination.prev}}">Previous</a>{{/if}}
+                {{#if pagination.next}}<a class="wf-btn wf-btn-sm wf-btn-secondary" href="{{pagination.next}}">Next</a>{{/if}}
+              </span>
+            </div>
+          {{else}}
+            <div class="wf-table-empty">No account matches this filter.</div>
+          {{/if}}
+        </section>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

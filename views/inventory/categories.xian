@@ -1,0 +1,57 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Inventory</span>
+            <h1 class="wf-page-title">Categories</h1>
+            <p class="wf-page-sub">Simple grouping for stock items and reports.</p>
+          </div>
+          <div class="wf-actions"><a class="wf-btn wf-btn-secondary" href="/inventory">Back to inventory</a></div>
+        </div>
+
+        {{#if canCreate}}
+          <section class="wf-card" style="margin-bottom:20px">
+            <div class="wf-card-head"><div><h2 class="wf-card-title">Add category</h2></div></div>
+            <form method="POST" action="/inventory/categories">
+              <input type="hidden" name="_csrf" value="{{csrfToken}}">
+              <div class="wf-grid-2">
+                <div class="wf-field"><label for="category-name">Name <span class="wf-help">required</span></label><input class="wf-input" id="category-name" name="name" type="text" maxlength="80" required></div>
+                <div class="wf-field"><label for="category-description">Description</label><input class="wf-input" id="category-description" name="description" type="text" maxlength="255"></div>
+              </div>
+              <div class="wf-form-actions"><button class="wf-btn wf-btn-primary" type="submit">Add category</button></div>
+            </form>
+          </section>
+        {{/if}}
+
+        <section class="wf-card">
+          <div class="wf-card-head"><div><h2 class="wf-card-title">Category list</h2><p class="wf-card-sub">{{categories.length}} category(ies)</p></div></div>
+          {{#if categories.length}}
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead><tr><th>Category</th><th>Description</th><th class="wf-num">Items</th></tr></thead>
+                <tbody>
+                  {{#each categories}}
+                    <tr><td>{{name}}</td><td>{{#if description}}{{description}}{{else}}—{{/if}}</td><td class="wf-num">{{items.length}}</td></tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+          {{else}}
+            <div class="wf-table-empty">No categories yet.</div>
+          {{/if}}
+        </section>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

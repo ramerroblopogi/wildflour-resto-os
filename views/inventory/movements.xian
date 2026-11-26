@@ -1,0 +1,98 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Inventory</span>
+            <h1 class="wf-page-title">Stock movements</h1>
+            <p class="wf-page-sub">Append-only ledger of receipts, issues, adjustments, sales and reversals.</p>
+          </div>
+          <div class="wf-actions">
+            <a class="wf-btn wf-btn-secondary" href="/inventory">Inventory</a>
+            <a class="wf-btn wf-btn-secondary" href="/reports/export.csv?type=movements&from={{filters.from}}&to={{filters.to}}">Export CSV</a>
+          </div>
+        </div>
+
+        <section class="wf-card" style="margin-bottom:20px">
+          <form method="GET" action="/inventory/movements">
+            <div class="wf-pos-filter-row">
+              <div class="wf-field">
+                <label for="movement-item">Item</label>
+                <select class="wf-select" id="movement-item" name="item">
+                  <option value="">All items</option>
+                  {{#each items}}<option value="{{id}}" {{#if (eq (toString id) ../filters.item)}}selected{{/if}}>{{name}} ({{sku}})</option>{{/each}}
+                </select>
+              </div>
+              <div class="wf-field">
+                <label for="movement-type">Type</label>
+                <select class="wf-select" id="movement-type" name="type">
+                  <option value="">All types</option>
+                  <option value="receive" {{#if (eq filters.type "receive")}}selected{{/if}}>Receive</option>
+                  <option value="issue" {{#if (eq filters.type "issue")}}selected{{/if}}>Issue</option>
+                  <option value="adjustment" {{#if (eq filters.type "adjustment")}}selected{{/if}}>Adjustment</option>
+                  <option value="waste" {{#if (eq filters.type "waste")}}selected{{/if}}>Waste</option>
+                  <option value="sale" {{#if (eq filters.type "sale")}}selected{{/if}}>Sale</option>
+                  <option value="restore" {{#if (eq filters.type "restore")}}selected{{/if}}>Restore</option>
+                </select>
+              </div>
+              <div class="wf-field">
+                <label for="movement-from">From</label>
+                <input class="wf-input" id="movement-from" name="from" type="date" value="{{filters.from}}">
+              </div>
+              <div class="wf-field">
+                <label for="movement-to">To</label>
+                <input class="wf-input" id="movement-to" name="to" type="date" value="{{filters.to}}">
+              </div>
+              <div class="wf-actions">
+                <button class="wf-btn wf-btn-primary" type="submit">Apply</button>
+                <a class="wf-btn wf-btn-ghost" href="/inventory/movements">Reset</a>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <section class="wf-card">
+          <div class="wf-card-head">
+            <div><h2 class="wf-card-title">Ledger</h2><p class="wf-card-sub">{{rows.length}} row(s), newest first</p></div>
+          </div>
+          {{#if rows.length}}
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead><tr><th>When</th><th>Type</th><th>Item</th><th class="wf-num">Change</th><th class="wf-num">Balance</th><th>Supplier / reference</th><th>By</th><th>Notes</th></tr></thead>
+                <tbody>
+                  {{#each rows}}
+                    <tr>
+                      <td>{{formatDateTime createdAt}}</td>
+                      <td><span class="wf-badge {{#if (eq type "receive")}}wf-badge-sage{{else}}{{#if (eq type "sale")}}wf-badge-info{{else}}{{#if (eq type "restore")}}wf-badge-sage{{else}}wf-badge-neutral{{/if}}{{/if}}{{/if}}">{{titleCase type}}</span></td>
+                      <td><a href="/inventory/items/{{item.id}}">{{item.name}}</a><div class="wf-muted wf-small"><code>{{item.sku}}</code></div></td>
+                      <td class="wf-num">{{#if (gt quantityDelta 0)}}+{{/if}}{{quantityDelta}} {{item.unit}}</td>
+                      <td class="wf-num">{{balanceAfter}} {{item.unit}}</td>
+                      <td>
+                        {{#if supplier}}{{supplier.name}}{{/if}}
+                        {{#if referenceType}}<div class="wf-muted wf-small"><code>{{referenceType}}{{#if referenceId}}#{{referenceId}}{{/if}}</code></div>{{/if}}
+                      </td>
+                      <td>{{#if user}}{{user.name}}{{else}}System{{/if}}</td>
+                      <td class="wf-small">{{#if notes}}{{notes}}{{else}}—{{/if}}</td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+          {{else}}
+            <div class="wf-table-empty">No movement matches this filter.</div>
+          {{/if}}
+        </section>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

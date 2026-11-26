@@ -1,0 +1,26 @@
+{{> head}}
+<body class="wf-auth-body">
+  <main class="wf-error-body">
+    <div class="wf-error-inner">
+      <div class="wf-error-code">403</div>
+      <h1 style="margin-top:14px">Access denied</h1>
+      <p class="wf-muted" style="margin-top:10px">
+        {{#if message}}{{message}}{{else}}Your role does not grant permission for this action.{{/if}}
+      </p>
+      {{#if requiredModule}}
+        <p class="wf-small wf-muted" style="margin-top:8px">
+          Required: <code>{{requiredModule}}.{{requiredAction}}</code>
+        </p>
+      {{/if}}
+      <div class="wf-landing-actions">
+        {{#if currentUser}}
+          <a class="wf-btn wf-btn-primary" href="/dashboard">Back to dashboard</a>
+        {{else}}
+          <a class="wf-btn wf-btn-primary" href="/login">Sign in</a>
+        {{/if}}
+        <a class="wf-btn wf-btn-secondary" href="/">Home</a>
+      </div>
+      <p class="wf-landing-foot">Permission checks run on the server, not just in the interface.</p>
+    </div>
+  </main>
+{{> footer}}

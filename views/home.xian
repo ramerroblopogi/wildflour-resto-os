@@ -1,0 +1,30 @@
+{{> head}}
+<body class="wf-auth-body">
+  <main class="wf-landing">
+    <div class="wf-landing-inner">
+      <div class="wf-auth-brand">
+        <span class="wf-brand-mark">WILDFLOUR</span>
+        <span class="wf-brand-sub">Resto OS</span>
+      </div>
+
+      <span class="wf-badge wf-badge-neutral">Restaurant management · P1 foundation</span>
+
+      <h1>Service, stock and people — in one place.</h1>
+      <p>
+        A restaurant operations platform for Wildflour Café + Bakery, BGC.
+        Reservations, HR, point of sale, inventory and reporting will share one
+        secure database, one team of accounts and one audit trail.
+      </p>
+
+      <div class="wf-landing-actions">
+        <a class="wf-btn wf-btn-primary" href="/login">Sign in</a>
+        <a class="wf-btn wf-btn-secondary" href="/register">Staff accounts</a>
+      </div>
+
+      <p class="wf-landing-foot">
+        Phase 1 delivers authentication, roles, CSRF protection, audit logging and this
+        interface shell. Operational modules follow in phases P2–P6.
+      </p>
+    </div>
+  </main>
+{{> footer}}

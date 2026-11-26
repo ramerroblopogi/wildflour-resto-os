@@ -1,0 +1,217 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Insights</span>
+            <h1 class="wf-page-title">Reports</h1>
+            <p class="wf-page-sub">Only the sections your role is authorised to see are loaded from the database.</p>
+          </div>
+        </div>
+
+        <section class="wf-card" style="margin-bottom:20px">
+          <form method="GET" action="/reports">
+            <div class="wf-pos-filter-row">
+              <div class="wf-field"><label for="report-from">From</label><input class="wf-input" id="report-from" name="from" type="date" value="{{dates.from}}"></div>
+              <div class="wf-field"><label for="report-to">To</label><input class="wf-input" id="report-to" name="to" type="date" value="{{dates.to}}"></div>
+              <div class="wf-actions"><button class="wf-btn wf-btn-primary" type="submit">Apply</button><a class="wf-btn wf-btn-ghost" href="/reports">This month</a></div>
+            </div>
+          </form>
+        </section>
+
+        {{#if sales}}
+          <section class="wf-card" style="margin-bottom:20px">
+            <div class="wf-card-head">
+              <div><h2 class="wf-card-title">Sales</h2><p class="wf-card-sub">{{dates.from}} to {{dates.to}} · paid orders only</p></div>
+              <div class="wf-actions">
+                <a class="wf-btn wf-btn-sm wf-btn-secondary" href="{{exportBase}}&type=sales">Sales CSV</a>
+                <a class="wf-btn wf-btn-sm wf-btn-secondary" href="{{exportBase}}&type=payments">Payments CSV</a>
+              </div>
+            </div>
+            <div class="wf-kpi-grid">
+              <article class="wf-kpi"><div class="wf-kpi-label">Net sales</div><div class="wf-kpi-value">{{formatMoney sales.totals.total}}</div><div class="wf-kpi-note">{{sales.totals.count}} order(s)</div></article>
+              <article class="wf-kpi"><div class="wf-kpi-label">Average order</div><div class="wf-kpi-value" style="font-size:22px">{{formatMoney sales.average}}</div></article>
+              <article class="wf-kpi"><div class="wf-kpi-label">VAT included</div><div class="wf-kpi-value" style="font-size:22px">{{formatMoney sales.totals.tax}}</div></article>
+              <article class="wf-kpi"><div class="wf-kpi-label">Discounts</div><div class="wf-kpi-value" style="font-size:22px">{{formatMoney sales.totals.discounts}}</div></article>
+            </div>
+
+            <div class="wf-grid-2" style="margin-top:16px">
+              <div>
+                <h3 class="wf-card-title" style="font-size:15px">Daily sales</h3>
+                {{#if sales.daily.length}}
+                  <div class="wf-table-wrap">
+                    <table class="wf-table">
+                      <thead><tr><th>Business date</th><th class="wf-num">Orders</th><th class="wf-num">Sales</th><th class="wf-num">VAT</th></tr></thead>
+                      <tbody>
+                        {{#each sales.daily}}<tr><td>{{business_date}}</td><td class="wf-num">{{orders}}</td><td class="wf-num">{{formatMoney sales}}</td><td class="wf-num">{{formatMoney tax}}</td></tr>{{/each}}
+                      </tbody>
+                    </table>
+                  </div>
+                {{else}}
+                  <div class="wf-table-empty">No paid order in this period.</div>
+                {{/if}}
+              </div>
+              <div>
+                <h3 class="wf-card-title" style="font-size:15px">Payment methods</h3>
+                {{#if sales.payments.length}}
+                  <div class="wf-table-wrap">
+                    <table class="wf-table">
+                      <thead><tr><th>Method</th><th class="wf-num">Payments</th><th class="wf-num">Total</th></tr></thead>
+                      <tbody>
+                        {{#each sales.payments}}<tr><td>{{titleCase method}}</td><td class="wf-num">{{payments}}</td><td class="wf-num">{{formatMoney total}}</td></tr>{{/each}}
+                      </tbody>
+                    </table>
+                  </div>
+                {{else}}
+                  <div class="wf-table-empty">No recorded payment in this period.</div>
+                {{/if}}
+              </div>
+            </div>
+          </section>
+        {{/if}}
+
+        {{#if reservations}}
+          <section class="wf-card" style="margin-bottom:20px">
+            <div class="wf-card-head">
+              <div><h2 class="wf-card-title">Reservations &amp; tables</h2><p class="wf-card-sub">{{dates.from}} to {{dates.to}}</p></div>
+              <a class="wf-btn wf-btn-sm wf-btn-secondary" href="{{exportBase}}&type=reservations">Reservations CSV</a>
+            </div>
+            <div class="wf-kpi-grid">
+              <article class="wf-kpi"><div class="wf-kpi-label">Bookings</div><div class="wf-kpi-value">{{reservations.reservations.length}}</div></article>
+              <article class="wf-kpi"><div class="wf-kpi-label">Seated</div><div class="wf-kpi-value">{{#if reservations.byStatus.seated}}{{reservations.byStatus.seated}}{{else}}0{{/if}}</div></article>
+              <article class="wf-kpi"><div class="wf-kpi-label">Completed</div><div class="wf-kpi-value">{{#if reservations.byStatus.completed}}{{reservations.byStatus.completed}}{{else}}0{{/if}}</div></article>
+              <article class="wf-kpi"><div class="wf-kpi-label">Table utilisation</div><div class="wf-kpi-value">{{reservations.utilization}}%</div><div class="wf-kpi-note">{{reservations.occupiedCount}} of {{reservations.tableCount}} occupied now</div></article>
+            </div>
+          </section>
+        {{/if}}
+
+        {{#if inventory}}
+          <section class="wf-card" style="margin-bottom:20px">
+            <div class="wf-card-head">
+              <div><h2 class="wf-card-title">Inventory</h2><p class="wf-card-sub">Current stock and recent movements</p></div>
+              <div class="wf-actions">
+                <a class="wf-btn wf-btn-sm wf-btn-secondary" href="{{exportBase}}&type=inventory">Stock CSV</a>
+                <a class="wf-btn wf-btn-sm wf-btn-secondary" href="{{exportBase}}&type=movements">Movements CSV</a>
+                <a class="wf-btn wf-btn-sm wf-btn-secondary" href="{{exportBase}}&type=usage">Usage CSV</a>
+              </div>
+            </div>
+            <div class="wf-kpi-grid">
+              <article class="wf-kpi"><div class="wf-kpi-label">Active items</div><div class="wf-kpi-value">{{inventory.summary.totalItems}}</div></article>
+              <article class="wf-kpi"><div class="wf-kpi-label">Low stock</div><div class="wf-kpi-value">{{inventory.summary.lowStock}}</div></article>
+              <article class="wf-kpi"><div class="wf-kpi-label">Out of stock</div><div class="wf-kpi-value">{{inventory.summary.outOfStock}}</div></article>
+              <article class="wf-kpi"><div class="wf-kpi-label">Stock value</div><div class="wf-kpi-value" style="font-size:22px">{{formatMoney inventory.summary.stockValue}}</div></article>
+            </div>
+            <div class="wf-grid-2" style="margin-top:16px">
+              <div>
+                <h3 class="wf-card-title" style="font-size:15px">Inventory usage (POS consumption)</h3>
+                {{#if inventory.usage.length}}
+                  <div class="wf-table-wrap">
+                    <table class="wf-table">
+                      <thead><tr><th>Ingredient</th><th class="wf-num">Consumed</th></tr></thead>
+                      <tbody>{{#each inventory.usage}}<tr><td>{{name}} <span class="wf-muted wf-small"><code>{{sku}}</code></span></td><td class="wf-num">{{consumed}} {{unit}}</td></tr>{{/each}}</tbody>
+                    </table>
+                  </div>
+                {{else}}
+                  <div class="wf-table-empty">No POS consumption in this period.</div>
+                {{/if}}
+              </div>
+              <div>
+                <h3 class="wf-card-title" style="font-size:15px">Recent movements</h3>
+                {{#if inventory.movements.length}}
+              <div class="wf-table-wrap">
+                <table class="wf-table">
+                  <thead><tr><th>When</th><th>Type</th><th>Item</th><th class="wf-num">Change</th><th class="wf-num">Balance</th></tr></thead>
+                  <tbody>
+                    {{#each inventory.movements}}
+                      <tr><td>{{formatDateTime createdAt}}</td><td>{{titleCase type}}</td><td>{{item.name}}</td><td class="wf-num">{{#if (gt quantityDelta 0)}}+{{/if}}{{quantityDelta}} {{item.unit}}</td><td class="wf-num">{{balanceAfter}}</td></tr>
+                    {{/each}}
+                  </tbody>
+                </table>
+              </div>
+                {{else}}
+                  <div class="wf-table-empty">No stock movement in this period.</div>
+                {{/if}}
+              </div>
+            </div>
+          </section>
+        {{/if}}
+
+        {{#if hr}}
+          <section class="wf-card" style="margin-bottom:20px">
+            <div class="wf-card-head">
+              <div><h2 class="wf-card-title">HR &amp; attendance</h2><p class="wf-card-sub">{{dates.from}} to {{dates.to}}</p></div>
+              <div class="wf-actions">
+                <a class="wf-btn wf-btn-sm wf-btn-secondary" href="{{exportBase}}&type=attendance">Attendance CSV</a>
+                <a class="wf-btn wf-btn-sm wf-btn-secondary" href="{{exportBase}}&type=employees">Employee CSV</a>
+              </div>
+            </div>
+            <div class="wf-kpi-grid">
+              <article class="wf-kpi"><div class="wf-kpi-label">Active employees</div><div class="wf-kpi-value">{{hr.activeEmployees}}</div></article>
+              <article class="wf-kpi"><div class="wf-kpi-label">Attendance today</div><div class="wf-kpi-value">{{hr.attendanceToday}}</div></article>
+              <article class="wf-kpi"><div class="wf-kpi-label">Pending leave</div><div class="wf-kpi-value">{{hr.pendingLeave}}</div></article>
+            </div>
+            <div class="wf-grid-2" style="margin-top:16px">
+              <div>
+                <h3 class="wf-card-title" style="font-size:15px">Headcount by department</h3>
+                <div class="wf-table-wrap">
+                  <table class="wf-table">
+                    <thead><tr><th>Department</th><th class="wf-num">Active employees</th></tr></thead>
+                    <tbody>{{#each hr.headcount}}<tr><td>{{department}}</td><td class="wf-num">{{total}}</td></tr>{{/each}}</tbody>
+                  </table>
+                </div>
+              </div>
+              <div>
+                <h3 class="wf-card-title" style="font-size:15px">Attendance rows</h3>
+                {{#if hr.attendanceRows.length}}
+                  <div class="wf-table-wrap">
+                    <table class="wf-table">
+                      <thead><tr><th>Date</th><th>Employee</th><th>Status</th></tr></thead>
+                      <tbody>
+                        {{#each hr.attendanceRows}}
+                          <tr><td>{{workDate}}</td><td>{{#if employee}}{{employee.firstName}} {{employee.lastName}}{{else}}—{{/if}}</td><td>{{titleCase status}}</td></tr>
+                        {{/each}}
+                      </tbody>
+                    </table>
+                  </div>
+                {{else}}
+                  <div class="wf-table-empty">No attendance row in this period.</div>
+                {{/if}}
+              </div>
+            </div>
+          </section>
+        {{/if}}
+
+        {{#if audit}}
+          <section class="wf-card">
+            <div class="wf-card-head">
+              <div><h2 class="wf-card-title">Audit activity</h2><p class="wf-card-sub">{{audit.count}} total entries</p></div>
+              <div class="wf-actions">
+                <a class="wf-btn wf-btn-sm wf-btn-secondary" href="{{exportBase}}&type=audit">Audit CSV</a>
+                <a class="wf-btn wf-btn-sm wf-btn-ghost" href="/admin/audit">Open audit log</a>
+              </div>
+            </div>
+            <div class="wf-activity">
+              {{#each audit.recent}}
+                <div class="wf-activity-item">
+                  <span class="wf-activity-dot" aria-hidden="true"></span>
+                  <div style="flex:1"><div class="wf-strong">{{titleCase action}}</div><div class="wf-muted wf-small">{{description}}{{#if user}} · {{user.name}}{{/if}}</div></div>
+                  <span class="wf-activity-time">{{formatDateTime createdAt}}</span>
+                </div>
+              {{/each}}
+            </div>
+          </section>
+        {{/if}}
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,221 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+        {{> hr-nav}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Phase 3 · People operations</span>
+            <h1 class="wf-page-title">HR overview</h1>
+            <p class="wf-page-sub">
+              Live counts for {{formatDate today}} · {{timezone}} · every figure is a database query
+            </p>
+          </div>
+          <div class="wf-actions">
+            {{#if canCreate}}
+              <a class="wf-btn wf-btn-primary" href="/hr/employees/new">New employee</a>
+            {{/if}}
+            <a class="wf-btn wf-btn-secondary" href="/hr/shifts/schedule">Weekly schedule</a>
+          </div>
+        </div>
+
+        <section class="wf-kpi-grid" aria-label="HR totals">
+          <article class="wf-kpi">
+            <div class="wf-kpi-label">Active employees</div>
+            <div class="wf-kpi-value">{{totals.totalActiveEmployees}}</div>
+            <div class="wf-kpi-note">{{totals.employeesMarkedOnLeave}} marked on leave</div>
+          </article>
+          <article class="wf-kpi">
+            <div class="wf-kpi-label">Present today</div>
+            <div class="wf-kpi-value">{{totals.presentToday}}</div>
+            <div class="wf-kpi-note">{{totals.scheduledShiftsToday}} shift(s) scheduled</div>
+          </article>
+          <article class="wf-kpi">
+            <div class="wf-kpi-label">Late today</div>
+            <div class="wf-kpi-value {{#if (gt totals.lateToday 0)}}is-warn{{/if}}">{{totals.lateToday}}</div>
+            <div class="wf-kpi-note">grace period {{policy.graceMinutes}} min</div>
+          </article>
+          <article class="wf-kpi">
+            <div class="wf-kpi-label">Absent today</div>
+            <div class="wf-kpi-value {{#if (gt totals.absentToday 0)}}is-warn{{/if}}">{{totals.absentToday}}</div>
+            <div class="wf-kpi-note">scheduled, not clocked in</div>
+          </article>
+          <article class="wf-kpi">
+            <div class="wf-kpi-label">On approved leave</div>
+            <div class="wf-kpi-value">{{totals.onLeaveToday}}</div>
+            <div class="wf-kpi-note">covering today</div>
+          </article>
+          <article class="wf-kpi">
+            <div class="wf-kpi-label">Upcoming shifts</div>
+            <div class="wf-kpi-value">{{totals.upcomingShifts}}</div>
+            <div class="wf-kpi-note">next 7 days (first {{upcomingShifts.length}} shown)</div>
+          </article>
+          <article class="wf-kpi">
+            <div class="wf-kpi-label">Pending leave</div>
+            <div class="wf-kpi-value {{#if (gt totals.pendingLeaveRequests 0)}}is-warn{{/if}}">{{totals.pendingLeaveRequests}}</div>
+            <div class="wf-kpi-note">awaiting a reviewer</div>
+          </article>
+          <article class="wf-kpi">
+            <div class="wf-kpi-label">Work start</div>
+            <div class="wf-kpi-value" style="font-size:22px">{{formatTime policy.workStart}}–{{formatTime policy.workEnd}}</div>
+            <div class="wf-kpi-note">default when no shift exists</div>
+          </article>
+        </section>
+
+        <div class="wf-grid-2">
+          <section class="wf-card">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">Attendance this week</h2>
+                <p class="wf-card-sub">{{week.from}} → {{week.to}}</p>
+              </div>
+              <a class="wf-btn wf-btn-sm wf-btn-secondary" href="/hr/attendance">Open attendance</a>
+            </div>
+
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead>
+                  <tr><th>Day</th><th class="wf-num">Scheduled shifts</th></tr>
+                </thead>
+                <tbody>
+                  {{#each week.days}}
+                    <tr>
+                      <td>
+                        <span class="wf-strong">{{weekday}}</span>
+                        <span class="wf-muted wf-small"> {{formatDate date}}</span>
+                        {{#if isToday}}<span class="wf-badge wf-badge-sage">today</span>{{/if}}
+                      </td>
+                      <td class="wf-num">{{shifts.length}}</td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+            <p class="wf-help" style="margin-top:10px">
+              Detailed present/late/absent buckets are on the attendance page.
+            </p>
+          </section>
+
+          <section class="wf-card">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">Headcount by department</h2>
+                <p class="wf-card-sub">Active employees only</p>
+              </div>
+            </div>
+            {{#if headcount.length}}
+              <div class="wf-table-wrap">
+                <table class="wf-table">
+                  <thead><tr><th>Department</th><th class="wf-num">Active</th></tr></thead>
+                  <tbody>
+                    {{#each headcount}}
+                      <tr><td>{{department}}</td><td class="wf-num">{{total}}</td></tr>
+                    {{/each}}
+                  </tbody>
+                </table>
+              </div>
+            {{else}}
+              <div class="wf-table-empty">No active employees yet. Create one from the employee directory.</div>
+            {{/if}}
+          </section>
+        </div>
+
+        <div class="wf-grid-2" style="margin-top:20px">
+          <section class="wf-card">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">Pending leave requests</h2>
+                <p class="wf-card-sub">Oldest first</p>
+              </div>
+              <a class="wf-btn wf-btn-sm wf-btn-secondary" href="/hr/leave?status=pending">View all</a>
+            </div>
+            {{#if pendingLeave.length}}
+              <div class="wf-table-wrap">
+                <table class="wf-table">
+                  <thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th class="wf-num">Days</th></tr></thead>
+                  <tbody>
+                    {{#each pendingLeave}}
+                      <tr>
+                        <td>{{employee.firstName}} {{employee.lastName}}</td>
+                        <td>{{titleCase leaveType}}</td>
+                        <td>{{formatDate startDate}} → {{formatDate endDate}}</td>
+                        <td class="wf-num">{{daysCount}}</td>
+                      </tr>
+                    {{/each}}
+                  </tbody>
+                </table>
+              </div>
+              <div class="wf-actions" style="margin-top:12px">
+                <a class="wf-btn wf-btn-sm wf-btn-primary" href="/hr/leave?status=pending">Review requests</a>
+              </div>
+            {{else}}
+              <div class="wf-table-empty">No leave request is waiting for review.</div>
+            {{/if}}
+          </section>
+
+          <section class="wf-card">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">Upcoming shifts</h2>
+                <p class="wf-card-sub">Next seven days</p>
+              </div>
+            </div>
+            {{#if upcomingShifts.length}}
+              <div class="wf-table-wrap">
+                <table class="wf-table">
+                  <thead><tr><th>Date</th><th>Employee</th><th>Time</th><th>Station</th></tr></thead>
+                  <tbody>
+                    {{#each upcomingShifts}}
+                      <tr>
+                        <td>{{formatDate shiftDate}}</td>
+                        <td>{{employee.firstName}} {{employee.lastName}}</td>
+                        <td>{{formatTime startTime}}–{{formatTime endTime}}</td>
+                        <td>{{#if station}}{{station}}{{else}}—{{/if}}</td>
+                      </tr>
+                    {{/each}}
+                  </tbody>
+                </table>
+              </div>
+            {{else}}
+              <div class="wf-table-empty">No shift is scheduled in the next seven days.</div>
+            {{/if}}
+          </section>
+        </div>
+
+        {{#if absentEmployees.length}}
+          <section class="wf-card" style="margin-top:20px">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">Absent today</h2>
+                <p class="wf-card-sub">Scheduled employees with no clock-in and no approved leave</p>
+              </div>
+              <span class="wf-badge wf-badge-amber">{{absentEmployees.length}}</span>
+            </div>
+            <div class="wf-chip-row">
+              {{#each absentEmployees}}
+                <span class="wf-chip">{{firstName}} {{lastName}} · {{employeeNo}}</span>
+              {{/each}}
+            </div>
+          </section>
+        {{/if}}
+
+        <div class="wf-alert wf-alert-info" style="margin-top:20px">
+          <span aria-hidden="true">i</span>
+          <span>
+            HR dates and shift times use <strong>{{timezone}}</strong>; clock instants are stored as UTC.
+            Absences are derived from schedules and leave — no attendance row is invented to make a number appear.
+          </span>
+        </div>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

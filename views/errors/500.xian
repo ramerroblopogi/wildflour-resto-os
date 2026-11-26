@@ -1,0 +1,23 @@
+{{> head}}
+<body class="wf-auth-body">
+  <main class="wf-error-body">
+    <div class="wf-error-inner">
+      <div class="wf-error-code">500</div>
+      <h1 style="margin-top:14px">Something went wrong</h1>
+      <p class="wf-muted" style="margin-top:10px">
+        The server could not complete this request. The details were written to the
+        server log; no internal information is shown here.
+      </p>
+      {{#if requestId}}
+        <p class="wf-small wf-muted" style="margin-top:10px">Request ID: <code>{{requestId}}</code></p>
+      {{/if}}
+      <div class="wf-landing-actions">
+        {{#if currentUser}}
+          <a class="wf-btn wf-btn-primary" href="/dashboard">Back to dashboard</a>
+        {{else}}
+          <a class="wf-btn wf-btn-primary" href="/login">Sign in</a>
+        {{/if}}
+      </div>
+    </div>
+  </main>
+{{> footer}}

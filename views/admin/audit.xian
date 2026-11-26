@@ -1,0 +1,85 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Administration</span>
+            <h1 class="wf-page-title">Audit log</h1>
+            <p class="wf-page-sub">Append-only record of sign-ins, account changes, approvals, stock movements and operational actions.</p>
+          </div>
+          <div class="wf-actions">
+            <a class="wf-btn wf-btn-secondary" href="/reports/export.csv?type=audit&from={{filters.from}}&to={{filters.to}}">Export CSV</a>
+          </div>
+        </div>
+
+        <section class="wf-card" style="margin-bottom:20px">
+          <form method="GET" action="/admin/audit">
+            <div class="wf-pos-filter-row">
+              <div class="wf-field"><label for="audit-search">Search</label><input class="wf-input" id="audit-search" name="q" type="search" value="{{filters.q}}" placeholder="Action or description"></div>
+              <div class="wf-field">
+                <label for="audit-module">Module</label>
+                <select class="wf-select" id="audit-module" name="module">
+                  <option value="">All modules</option>
+                  {{#each modules}}<option value="{{this}}" {{#if (eq this ../filters.module)}}selected{{/if}}>{{titleCase this}}</option>{{/each}}
+                </select>
+              </div>
+              <div class="wf-field">
+                <label for="audit-user">User</label>
+                <select class="wf-select" id="audit-user" name="user">
+                  <option value="">All users</option>
+                  {{#each users}}<option value="{{id}}" {{#if (eq (toString id) ../filters.user)}}selected{{/if}}>{{name}}</option>{{/each}}
+                </select>
+              </div>
+              <div class="wf-field"><label for="audit-from">From</label><input class="wf-input" id="audit-from" name="from" type="date" value="{{filters.from}}"></div>
+              <div class="wf-field"><label for="audit-to">To</label><input class="wf-input" id="audit-to" name="to" type="date" value="{{filters.to}}"></div>
+              <div class="wf-actions"><button class="wf-btn wf-btn-primary" type="submit">Apply</button><a class="wf-btn wf-btn-ghost" href="/admin/audit">Reset</a></div>
+            </div>
+          </form>
+        </section>
+
+        <section class="wf-card">
+          <div class="wf-card-head"><div><h2 class="wf-card-title">Entries</h2><p class="wf-card-sub">{{total}} row(s) · page {{pagination.page}} of {{pagination.pageCount}}</p></div></div>
+          {{#if entries.length}}
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead><tr><th>When</th><th>User</th><th>Module</th><th>Action</th><th>Description</th><th>Entity</th><th>IP</th></tr></thead>
+                <tbody>
+                  {{#each entries}}
+                    <tr>
+                      <td>{{formatDateTime createdAt}}</td>
+                      <td>{{#if user}}{{user.name}}<div class="wf-muted wf-small">{{user.email}}</div>{{else}}<span class="wf-muted">System</span>{{/if}}</td>
+                      <td><span class="wf-badge wf-badge-neutral">{{titleCase module}}</span></td>
+                      <td><code>{{action}}</code></td>
+                      <td class="wf-small">{{#if description}}{{description}}{{else}}—{{/if}}</td>
+                      <td class="wf-small">{{#if entityType}}<code>{{entityType}}{{#if entityId}}#{{entityId}}{{/if}}</code>{{else}}—{{/if}}</td>
+                      <td class="wf-small">{{#if ipAddress}}{{ipAddress}}{{else}}—{{/if}}</td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+            <div class="wf-form-actions" style="justify-content:space-between">
+              <span class="wf-muted wf-small">{{pagination.page}} / {{pagination.pageCount}}</span>
+              <span class="wf-actions">
+                {{#if pagination.prev}}<a class="wf-btn wf-btn-sm wf-btn-secondary" href="{{pagination.prev}}">Previous</a>{{/if}}
+                {{#if pagination.next}}<a class="wf-btn wf-btn-sm wf-btn-secondary" href="{{pagination.next}}">Next</a>{{/if}}
+              </span>
+            </div>
+          {{else}}
+            <div class="wf-table-empty">No audit entry matches this filter.</div>
+          {{/if}}
+        </section>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

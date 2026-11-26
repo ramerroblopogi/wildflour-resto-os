@@ -1,0 +1,138 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+        {{> hr-nav}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Phase 3 · Leave</span>
+            <h1 class="wf-page-title">File leave</h1>
+            <p class="wf-page-sub">Days are counted as calendar days, inclusive of both dates.</p>
+          </div>
+          <div class="wf-actions">
+            <a class="wf-btn wf-btn-secondary" href="/hr/me">My HR</a>
+          </div>
+        </div>
+
+        {{#if errorMessage}}
+          <div class="wf-alert wf-alert-error" role="alert">
+            <span aria-hidden="true">!</span>
+            <span>{{errorMessage}}</span>
+          </div>
+        {{/if}}
+
+        <div class="wf-grid-2">
+          <section class="wf-card">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">Request details</h2>
+                <p class="wf-card-sub">Server-side validation runs before anything is saved</p>
+              </div>
+            </div>
+
+            <form method="POST" action="/hr/leave" novalidate>
+              <input type="hidden" name="_csrf" value="{{csrfToken}}">
+
+              {{#if canCreateForOthers}}
+                <div class="wf-field">
+                  <label for="leave-employee">Employee</label>
+                  <select class="wf-select" id="leave-employee" name="employeeId">
+                    <option value="">Myself</option>
+                    {{#each employees}}
+                      <option value="{{id}}" {{#if selected}}selected{{/if}}>{{lastName}}, {{firstName}} ({{employeeNo}})</option>
+                    {{/each}}
+                  </select>
+                  <p class="wf-help">Leave this on “Myself” unless you are filing on behalf of someone.</p>
+                  {{#if errors.employeeId}}<p class="wf-error-text">{{errors.employeeId}}</p>{{/if}}
+                </div>
+              {{/if}}
+
+              <div class="wf-field">
+                <label for="leave-type">Leave type <span class="wf-help">required</span></label>
+                <select class="wf-select" id="leave-type" name="leaveType" required
+                        aria-invalid="{{#if errors.leaveType}}true{{else}}false{{/if}}">
+                  <option value="">Select a type</option>
+                  {{#each types}}
+                    <option value="{{code}}" {{#if selected}}selected{{/if}}>{{name}}</option>
+                  {{/each}}
+                </select>
+                {{#if errors.leaveType}}<p class="wf-error-text">{{errors.leaveType}}</p>{{/if}}
+              </div>
+
+              <div class="wf-grid-2">
+                <div class="wf-field">
+                  <label for="leave-start">Start date <span class="wf-help">required</span></label>
+                  <input class="wf-input" id="leave-start" name="startDate" type="date" required value="{{form.startDate}}"
+                         aria-invalid="{{#if errors.startDate}}true{{else}}false{{/if}}">
+                  {{#if errors.startDate}}<p class="wf-error-text">{{errors.startDate}}</p>{{/if}}
+                </div>
+                <div class="wf-field">
+                  <label for="leave-end">End date <span class="wf-help">required</span></label>
+                  <input class="wf-input" id="leave-end" name="endDate" type="date" required value="{{form.endDate}}"
+                         aria-invalid="{{#if errors.endDate}}true{{else}}false{{/if}}">
+                  {{#if errors.endDate}}<p class="wf-error-text">{{errors.endDate}}</p>{{/if}}
+                </div>
+              </div>
+
+              <div class="wf-field">
+                <label for="leave-reason">Reason</label>
+                <textarea class="wf-textarea" id="leave-reason" name="reason" rows="4" maxlength="500">{{form.reason}}</textarea>
+                {{#if errors.reason}}<p class="wf-error-text">{{errors.reason}}</p>{{/if}}
+                <p class="wf-help">Share only what the reviewer needs. Avoid medical details.</p>
+              </div>
+
+              <div class="wf-form-actions">
+                <button class="wf-btn wf-btn-primary" type="submit">Submit request</button>
+                <a class="wf-btn wf-btn-ghost" href="/hr/me">Cancel</a>
+              </div>
+            </form>
+          </section>
+
+          <section class="wf-card">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">Your balance</h2>
+                <p class="wf-card-sub">Policy values are configured by HR, not assumed by the system</p>
+              </div>
+            </div>
+
+            {{#if balances.length}}
+              <div class="wf-table-wrap">
+                <table class="wf-table">
+                  <thead><tr><th>Type</th><th class="wf-num">Allowance</th><th class="wf-num">Approved</th><th class="wf-num">Pending</th><th class="wf-num">Remaining</th></tr></thead>
+                  <tbody>
+                    {{#each balances}}
+                      <tr>
+                        <td>{{name}}</td>
+                        <td class="wf-num">{{#if enforced}}{{allowance}}{{else}}Not set{{/if}}</td>
+                        <td class="wf-num">{{approvedDays}}</td>
+                        <td class="wf-num">{{pendingDays}}</td>
+                        <td class="wf-num">{{#if enforced}}{{remaining}}{{else}}—{{/if}}</td>
+                      </tr>
+                    {{/each}}
+                  </tbody>
+                </table>
+              </div>
+              <p class="wf-help" style="margin-top:10px">
+                “Not set” means HR has not configured an entitlement for that type, so no balance limit is enforced.
+              </p>
+            {{else}}
+              <p class="wf-muted wf-small">
+                No balance is shown because this account is not linked to an employee record.
+              </p>
+            {{/if}}
+          </section>
+        </div>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

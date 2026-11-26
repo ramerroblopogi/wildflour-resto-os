@@ -1,0 +1,82 @@
+{{> head}}
+<body class="wf-receipt-page">
+  <main class="wf-receipt" aria-label="Internal sales receipt">
+    <header class="wf-receipt-head">
+      <div class="wf-receipt-brand">{{brand.restaurantName}}</div>
+      <div class="wf-receipt-branch">{{brand.branch}}</div>
+      <div class="wf-receipt-kind">Internal sales receipt</div>
+    </header>
+
+    <div class="wf-receipt-meta">
+      <div><span>Receipt</span><strong>{{receipt.receiptNo}}</strong></div>
+      <div><span>Order</span><strong>{{receipt.orderNo}}</strong></div>
+      <div><span>Issued</span><strong>{{formatDateTime receipt.issuedAt}}</strong></div>
+      <div><span>Cashier</span><strong>{{#if receipt.cashierName}}{{receipt.cashierName}}{{else}}—{{/if}}</strong></div>
+      <div><span>Type</span><strong>{{titleCase receipt.orderType}}{{#if receipt.tableLabel}} · {{receipt.tableLabel}}{{/if}}</strong></div>
+      {{#if receipt.guestLabel}}<div><span>Guest</span><strong>{{receipt.guestLabel}}</strong></div>{{/if}}
+    </div>
+
+    <table class="wf-receipt-table">
+      <thead><tr><th>Item</th><th class="wf-num">Qty</th><th class="wf-num">Unit</th><th class="wf-num">Amount</th></tr></thead>
+      <tbody>
+        {{#each receipt.lines}}
+          <tr>
+            <td>
+              {{name}}
+              {{#if notes}}<div class="wf-receipt-note">{{notes}}</div>{{/if}}
+            </td>
+            <td class="wf-num">{{quantity}}</td>
+            <td class="wf-num">{{formatMoney unitPrice}}</td>
+            <td class="wf-num">{{formatMoney lineTotal}}</td>
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
+
+    <dl class="wf-receipt-totals">
+      <div><dt>Subtotal</dt><dd>{{formatMoney receipt.subtotal}}</dd></div>
+      {{#if (gt receipt.discountAmount 0)}}
+        <div><dt>{{titleCase receipt.discountType}} discount</dt><dd>−{{formatMoney receipt.discountAmount}}</dd></div>
+      {{/if}}
+      <div><dt>VAT ({{receipt.taxRate}}%) included</dt><dd>{{formatMoney receipt.taxAmount}}</dd></div>
+      {{#if (gt receipt.serviceCharge 0)}}<div><dt>Service charge</dt><dd>{{formatMoney receipt.serviceCharge}}</dd></div>{{/if}}
+      <div class="wf-receipt-grand"><dt>Total</dt><dd>{{formatMoney receipt.total}}</dd></div>
+    </dl>
+
+    {{#if receipt.discountReference}}
+      <p class="wf-receipt-discount">Discount ID: {{receipt.discountReference}}</p>
+    {{/if}}
+
+    <div class="wf-receipt-payments">
+      <h2>Payments</h2>
+      <table class="wf-receipt-table">
+        <thead><tr><th>Method</th><th class="wf-num">Amount</th><th class="wf-num">Tendered</th><th class="wf-num">Change</th></tr></thead>
+        <tbody>
+          {{#each receipt.payments}}
+            <tr>
+              <td>{{titleCase method}}{{#if referenceNo}}<div class="wf-receipt-note">{{referenceNo}}</div>{{/if}}</td>
+              <td class="wf-num">{{formatMoney amount}}</td>
+              <td class="wf-num">{{#if tendered}}{{formatMoney tendered}}{{else}}—{{/if}}</td>
+              <td class="wf-num">{{#if changeDue}}{{formatMoney changeDue}}{{else}}—{{/if}}</td>
+            </tr>
+          {{/each}}
+        </tbody>
+      </table>
+      {{#if receipt.paymentSummary}}<p class="wf-receipt-summary">{{receipt.paymentSummary}}</p>{{/if}}
+    </div>
+
+    <footer class="wf-receipt-foot">
+      <p>{{receiptFooter}}</p>
+      <p class="wf-receipt-disclaimer">{{brand.disclaimer}}</p>
+    </footer>
+
+    <div class="wf-receipt-actions">
+      <button class="wf-btn wf-btn-primary" type="button" data-print>Print receipt</button>
+      <a class="wf-btn wf-btn-secondary" href="/pos/orders/{{order.id}}">Back to order</a>
+      <a class="wf-btn wf-btn-ghost" href="/pos/orders">All orders</a>
+    </div>
+  </main>
+
+  <script src="/js/pos.js" defer></script>
+</body>
+</html>

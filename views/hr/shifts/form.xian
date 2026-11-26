@@ -1,0 +1,101 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+        {{> hr-nav}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Phase 3 · Scheduling</span>
+            <h1 class="wf-page-title">{{#if (eq mode "edit")}}Edit shift{{else}}Schedule a shift{{/if}}</h1>
+            <p class="wf-page-sub">Times use {{policy.timezone}}. End time must be after the start time.</p>
+          </div>
+          <div class="wf-actions">
+            <a class="wf-btn wf-btn-secondary" href="/hr/shifts/schedule">Weekly grid</a>
+          </div>
+        </div>
+
+        {{#if errorMessage}}
+          <div class="wf-alert wf-alert-error" role="alert">
+            <span aria-hidden="true">!</span>
+            <span>{{errorMessage}}</span>
+          </div>
+        {{/if}}
+
+        <section class="wf-card">
+          <form method="POST" action="{{#if (eq mode "edit")}}/hr/shifts/{{form.id}}{{else}}/hr/shifts{{/if}}" novalidate>
+            <input type="hidden" name="_csrf" value="{{csrfToken}}">
+
+            <div class="wf-grid-2">
+              <div class="wf-field">
+                <label for="shift-employee-select">Employee <span class="wf-help">required</span></label>
+                <select class="wf-select" id="shift-employee-select" name="employeeId" required
+                        aria-invalid="{{#if errors.employeeId}}true{{else}}false{{/if}}">
+                  <option value="">Select an employee</option>
+                  {{#each employees}}
+                    <option value="{{id}}" {{#if selected}}selected{{/if}}>{{lastName}}, {{firstName}} ({{employeeNo}})</option>
+                  {{/each}}
+                </select>
+                {{#if errors.employeeId}}<p class="wf-error-text">{{errors.employeeId}}</p>{{/if}}
+              </div>
+
+              <div class="wf-field">
+                <label for="shift-date">Shift date <span class="wf-help">required</span></label>
+                <input class="wf-input" id="shift-date" name="shiftDate" type="date" required value="{{form.shiftDate}}"
+                       aria-invalid="{{#if errors.shiftDate}}true{{else}}false{{/if}}">
+                {{#if errors.shiftDate}}<p class="wf-error-text">{{errors.shiftDate}}</p>{{/if}}
+              </div>
+            </div>
+
+            <div class="wf-grid-2">
+              <div class="wf-field">
+                <label for="start-time">Start time <span class="wf-help">required</span></label>
+                <input class="wf-input" id="start-time" name="startTime" type="time" required
+                       value="{{formatTime form.startTime}}"
+                       aria-invalid="{{#if errors.startTime}}true{{else}}false{{/if}}">
+                {{#if errors.startTime}}<p class="wf-error-text">{{errors.startTime}}</p>{{/if}}
+              </div>
+
+              <div class="wf-field">
+                <label for="end-time">End time <span class="wf-help">required</span></label>
+                <input class="wf-input" id="end-time" name="endTime" type="time" required
+                       value="{{formatTime form.endTime}}"
+                       aria-invalid="{{#if errors.endTime}}true{{else}}false{{/if}}">
+                {{#if errors.endTime}}<p class="wf-error-text">{{errors.endTime}}</p>{{/if}}
+              </div>
+            </div>
+
+            <div class="wf-grid-2">
+              <div class="wf-field">
+                <label for="station">Station</label>
+                <input class="wf-input" id="station" name="station" type="text" maxlength="60" value="{{form.station}}">
+                {{#if errors.station}}<p class="wf-error-text">{{errors.station}}</p>{{/if}}
+              </div>
+
+              <div class="wf-field">
+                <label for="shift-notes">Notes</label>
+                <input class="wf-input" id="shift-notes" name="notes" type="text" maxlength="255" value="{{form.notes}}">
+                {{#if errors.notes}}<p class="wf-error-text">{{errors.notes}}</p>{{/if}}
+              </div>
+            </div>
+
+            <div class="wf-form-actions">
+              <button class="wf-btn wf-btn-primary" type="submit">
+                {{#if (eq mode "edit")}}Save shift{{else}}Schedule shift{{/if}}
+              </button>
+              <a class="wf-btn wf-btn-ghost" href="/hr/shifts/schedule">Cancel</a>
+            </div>
+          </form>
+        </section>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

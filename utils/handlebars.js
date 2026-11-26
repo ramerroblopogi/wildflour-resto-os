@@ -1,0 +1,83 @@
+import hbs from "hbs";
+
+const moneyFormatter = new Intl.NumberFormat("en-PH", {
+  style: "currency",
+  currency: "PHP",
+  minimumFractionDigits: 2,
+});
+
+const dateFormatter = new Intl.DateTimeFormat("en-PH", {
+  timeZone: "Asia/Manila",
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+});
+
+const dateTimeFormatter = new Intl.DateTimeFormat("en-PH", {
+  timeZone: "Asia/Manila",
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+export function registerHandlebarsHelpers() {
+  hbs.registerHelper("eq", (a, b) => a === b);
+  hbs.registerHelper("ne", (a, b) => a !== b);
+  hbs.registerHelper("gt", (a, b) => Number(a) > Number(b));
+  hbs.registerHelper("gte", (a, b) => Number(a) >= Number(b));
+  hbs.registerHelper("lt", (a, b) => Number(a) < Number(b));
+  hbs.registerHelper("lte", (a, b) => Number(a) <= Number(b));
+  hbs.registerHelper("and", (...args) => args.slice(0, -1).every(Boolean));
+  hbs.registerHelper("or", (...args) => args.slice(0, -1).some(Boolean));
+  hbs.registerHelper("not", (value) => !value);
+  hbs.registerHelper("toString", (value) =>
+    value === null || value === undefined ? "" : String(value)
+  );
+  hbs.registerHelper("subtract", (a, b) => Number(a || 0) - Number(b || 0));
+  hbs.registerHelper("multiply", (a, b) => Number(a || 0) * Number(b || 0));
+
+  hbs.registerHelper("formatMoney", (value) => {
+    const amount = Number(value);
+    if (!Number.isFinite(amount)) return "₱0.00";
+    return moneyFormatter.format(amount);
+  });
+
+  hbs.registerHelper("formatDate", (value) => {
+    if (!value) return "—";
+    const date = value instanceof Date ? value : new Date(value);
+    return Number.isNaN(date.getTime()) ? "—" : dateFormatter.format(date);
+  });
+
+  hbs.registerHelper("formatDateTime", (value) => {
+    if (!value) return "—";
+    const date = value instanceof Date ? value : new Date(value);
+    return Number.isNaN(date.getTime()) ? "—" : dateTimeFormatter.format(date);
+  });
+
+  hbs.registerHelper("formatTime", (value) => {
+    if (!value) return "—";
+    const match = String(value).match(/^(\d{1,2}):(\d{2})/);
+    return match ? `${match[1].padStart(2, "0")}:${match[2]}` : "—";
+  });
+
+  hbs.registerHelper("initials", (value) => {
+    if (!value || typeof value !== "string") return "?";
+    return value
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part.charAt(0).toUpperCase())
+      .join("");
+  });
+
+  hbs.registerHelper("titleCase", (value) => {
+    if (!value || typeof value !== "string") return "";
+    return value
+      .replace(/[_.]/g, " ")
+      .replace(/\b\w/g, (character) => character.toUpperCase());
+  });
+}
+
+export default registerHandlebarsHelpers;

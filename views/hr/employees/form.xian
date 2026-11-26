@@ -1,0 +1,186 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+        {{> hr-nav}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Phase 3 · People</span>
+            <h1 class="wf-page-title">{{#if (eq mode "edit")}}Edit employee{{else}}New employee{{/if}}</h1>
+            <p class="wf-page-sub">
+              Collect only what HR needs. Contact and emergency details are visible to HR staff and the employee.
+            </p>
+          </div>
+          <div class="wf-actions">
+            <a class="wf-btn wf-btn-secondary" href="/hr/employees">Back to directory</a>
+          </div>
+        </div>
+
+        {{#if errorMessage}}
+          <div class="wf-alert wf-alert-error" role="alert">
+            <span aria-hidden="true">!</span>
+            <span>{{errorMessage}}</span>
+          </div>
+        {{/if}}
+
+        <section class="wf-card">
+          <form method="POST" action="{{#if (eq mode "edit")}}/hr/employees/{{form.id}}{{else}}/hr/employees{{/if}}" novalidate>
+            <input type="hidden" name="_csrf" value="{{csrfToken}}">
+
+            <div class="wf-grid-3">
+              <div class="wf-field">
+                <label for="employee-no">Employee ID</label>
+                <input class="wf-input" id="employee-no" name="employeeNo" type="text"
+                       maxlength="30" value="{{form.employeeNo}}"
+                       aria-invalid="{{#if errors.employeeNo}}true{{else}}false{{/if}}"
+                       aria-describedby="employee-no-help">
+                <p class="wf-help" id="employee-no-help">Leave blank to generate the next <code>WFC-0000</code> number.</p>
+                {{#if errors.employeeNo}}<p class="wf-error-text">{{errors.employeeNo}}</p>{{/if}}
+              </div>
+
+              <div class="wf-field">
+                <label for="first-name">First name <span class="wf-help">required</span></label>
+                <input class="wf-input" id="first-name" name="firstName" type="text" maxlength="80" required
+                       value="{{form.firstName}}" aria-invalid="{{#if errors.firstName}}true{{else}}false{{/if}}">
+                {{#if errors.firstName}}<p class="wf-error-text">{{errors.firstName}}</p>{{/if}}
+              </div>
+
+              <div class="wf-field">
+                <label for="last-name">Last name <span class="wf-help">required</span></label>
+                <input class="wf-input" id="last-name" name="lastName" type="text" maxlength="80" required
+                       value="{{form.lastName}}" aria-invalid="{{#if errors.lastName}}true{{else}}false{{/if}}">
+                {{#if errors.lastName}}<p class="wf-error-text">{{errors.lastName}}</p>{{/if}}
+              </div>
+            </div>
+
+            <div class="wf-grid-2">
+              <div class="wf-field">
+                <label for="department">Department</label>
+                <select class="wf-select" id="department" name="departmentId">
+                  <option value="">Unassigned</option>
+                  {{#each departments}}
+                    <option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>
+                  {{/each}}
+                </select>
+                {{#if errors.departmentId}}<p class="wf-error-text">{{errors.departmentId}}</p>{{/if}}
+              </div>
+
+              <div class="wf-field">
+                <label for="position">Position</label>
+                <select class="wf-select" id="position" name="positionId">
+                  <option value="">Unassigned</option>
+                  {{#each positions}}
+                    <option value="{{id}}" {{#if selected}}selected{{/if}}>{{title}}</option>
+                  {{/each}}
+                </select>
+                {{#if errors.positionId}}<p class="wf-error-text">{{errors.positionId}}</p>{{/if}}
+                <p class="wf-help">A position must belong to the selected department.</p>
+              </div>
+            </div>
+
+            <div class="wf-grid-3">
+              <div class="wf-field">
+                <label for="hire-date">Hire date</label>
+                <input class="wf-input" id="hire-date" name="hireDate" type="date" value="{{form.hireDate}}"
+                       aria-invalid="{{#if errors.hireDate}}true{{else}}false{{/if}}">
+                {{#if errors.hireDate}}<p class="wf-error-text">{{errors.hireDate}}</p>{{/if}}
+              </div>
+
+              <div class="wf-field">
+                <label for="status">Employment status</label>
+                <select class="wf-select" id="status" name="status">
+                  {{#each statuses}}
+                    <option value="{{this}}" {{#if (eq this ../form.status)}}selected{{/if}}>{{titleCase this}}</option>
+                  {{/each}}
+                </select>
+                {{#if errors.status}}<p class="wf-error-text">{{errors.status}}</p>{{/if}}
+              </div>
+
+              <div class="wf-field">
+                <label for="pay-type">Pay type</label>
+                <select class="wf-select" id="pay-type" name="payType">
+                  {{#each payTypes}}
+                    <option value="{{this}}" {{#if (eq this ../form.payType)}}selected{{/if}}>{{titleCase this}}</option>
+                  {{/each}}
+                </select>
+                {{#if errors.payType}}<p class="wf-error-text">{{errors.payType}}</p>{{/if}}
+              </div>
+            </div>
+
+            <div class="wf-grid-2">
+              <div class="wf-field">
+                <label for="base-rate">Base rate</label>
+                <input class="wf-input" id="base-rate" name="baseRate" type="number" step="0.01" min="0"
+                       value="{{form.baseRate}}" aria-invalid="{{#if errors.baseRate}}true{{else}}false{{/if}}">
+                {{#if errors.baseRate}}<p class="wf-error-text">{{errors.baseRate}}</p>{{/if}}
+                <p class="wf-help">Optional. Used for reference only in P3; payroll is out of scope.</p>
+              </div>
+
+              <div class="wf-field">
+                <label for="phone">Contact number</label>
+                <input class="wf-input" id="phone" name="phone" type="tel" maxlength="40" value="{{form.phone}}"
+                       aria-invalid="{{#if errors.phone}}true{{else}}false{{/if}}">
+                {{#if errors.phone}}<p class="wf-error-text">{{errors.phone}}</p>{{/if}}
+              </div>
+            </div>
+
+            <div class="wf-grid-2">
+              <div class="wf-field">
+                <label for="email">Work email</label>
+                <input class="wf-input" id="email" name="email" type="email" maxlength="160" value="{{form.email}}"
+                       aria-invalid="{{#if errors.email}}true{{else}}false{{/if}}">
+                {{#if errors.email}}<p class="wf-error-text">{{errors.email}}</p>{{/if}}
+              </div>
+
+              <div class="wf-field">
+                <label for="emergency-contact">Emergency contact</label>
+                <input class="wf-input" id="emergency-contact" name="emergencyContact" type="text" maxlength="160"
+                       value="{{form.emergencyContact}}"
+                       aria-invalid="{{#if errors.emergencyContact}}true{{else}}false{{/if}}">
+                {{#if errors.emergencyContact}}<p class="wf-error-text">{{errors.emergencyContact}}</p>{{/if}}
+                <p class="wf-help">Name and number of the person to call.</p>
+              </div>
+            </div>
+
+            <div class="wf-field">
+              <label for="address">Address</label>
+              <input class="wf-input" id="address" name="address" type="text" maxlength="255" value="{{form.address}}"
+                     aria-invalid="{{#if errors.address}}true{{else}}false{{/if}}">
+              {{#if errors.address}}<p class="wf-error-text">{{errors.address}}</p>{{/if}}
+            </div>
+
+            <div class="wf-field">
+              <label for="notes">Notes</label>
+              <textarea class="wf-textarea" id="notes" name="notes" rows="3" maxlength="2000">{{form.notes}}</textarea>
+              {{#if errors.notes}}<p class="wf-error-text">{{errors.notes}}</p>{{/if}}
+            </div>
+
+            {{#if (eq mode "edit")}}
+              <div class="wf-field">
+                <label for="status-reason">Reason for status change</label>
+                <input class="wf-input" id="status-reason" name="statusReason" type="text" maxlength="255">
+                <p class="wf-help">Recorded in the employment history when the status changes.</p>
+              </div>
+            {{/if}}
+
+            <div class="wf-form-actions">
+              <button class="wf-btn wf-btn-primary" type="submit">
+                {{#if (eq mode "edit")}}Save changes{{else}}Create employee{{/if}}
+              </button>
+              <a class="wf-btn wf-btn-ghost" href="/hr/employees">Cancel</a>
+            </div>
+          </form>
+        </section>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,39 @@
+{{> head}}
+<body class="wf-auth-body">
+  <main class="wf-auth">
+    <div class="wf-auth-inner">
+      <div class="wf-auth-brand">
+        <span class="wf-brand-mark">WILDFLOUR</span>
+        <span class="wf-brand-sub">Resto OS</span>
+      </div>
+
+      <div class="wf-auth-card">
+        <h1 class="wf-auth-title">Staff accounts</h1>
+        <p class="wf-auth-sub">Created by an administrator — not by public sign-up</p>
+
+        {{#if error}}
+          <div class="wf-alert wf-alert-error" role="alert">
+            <span aria-hidden="true">!</span>
+            <span>{{error}}</span>
+          </div>
+        {{/if}}
+
+        <div class="wf-alert wf-alert-info">
+          <span aria-hidden="true">i</span>
+          <span>Public registration is disabled. Every account must have a role and, for
+            operational staff, a linked employee record.</span>
+        </div>
+
+        <ul class="wf-check-list">
+          <li class="wf-check-item"><span class="wf-check-mark done">✓</span><span>Ask an Admin to create your account.</span></li>
+          <li class="wf-check-item"><span class="wf-check-mark done">✓</span><span>You will receive a temporary password and be asked to change it.</span></li>
+          <li class="wf-check-item"><span class="wf-check-mark done">✓</span><span>Access is limited to the modules your role permits.</span></li>
+        </ul>
+
+        <div class="wf-auth-links" style="margin-top:22px">
+          <a href="/login">Back to sign in</a>
+        </div>
+      </div>
+    </div>
+  </main>
+{{> footer}}

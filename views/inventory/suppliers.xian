@@ -1,0 +1,91 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Inventory</span>
+            <h1 class="wf-page-title">Suppliers</h1>
+            <p class="wf-page-sub">Receiving history is kept on each stock-in movement.</p>
+          </div>
+          <div class="wf-actions"><a class="wf-btn wf-btn-secondary" href="/inventory">Back to inventory</a></div>
+        </div>
+
+        {{#if canCreate}}
+          <section class="wf-card" style="margin-bottom:20px">
+            <div class="wf-card-head"><div><h2 class="wf-card-title">Add supplier</h2><p class="wf-card-sub">Contact details are optional</p></div></div>
+            <form method="POST" action="/inventory/suppliers">
+              <input type="hidden" name="_csrf" value="{{csrfToken}}">
+              <div class="wf-grid-3">
+                <div class="wf-field"><label for="supplier-name">Name <span class="wf-help">required</span></label><input class="wf-input" id="supplier-name" name="name" type="text" maxlength="120" required></div>
+                <div class="wf-field"><label for="supplier-contact">Contact person</label><input class="wf-input" id="supplier-contact" name="contact_person" type="text" maxlength="120"></div>
+                <div class="wf-field"><label for="supplier-phone">Phone</label><input class="wf-input" id="supplier-phone" name="phone" type="tel" maxlength="40"></div>
+              </div>
+              <div class="wf-grid-2">
+                <div class="wf-field"><label for="supplier-email">Email</label><input class="wf-input" id="supplier-email" name="email" type="email" maxlength="160"></div>
+                <div class="wf-field"><label for="supplier-address">Address</label><input class="wf-input" id="supplier-address" name="address" type="text" maxlength="255"></div>
+              </div>
+              <div class="wf-field"><label for="supplier-notes">Notes</label><input class="wf-input" id="supplier-notes" name="notes" type="text" maxlength="255"></div>
+              <div class="wf-form-actions"><button class="wf-btn wf-btn-primary" type="submit">Add supplier</button></div>
+            </form>
+          </section>
+        {{/if}}
+
+        <section class="wf-card">
+          <div class="wf-card-head"><div><h2 class="wf-card-title">Supplier records</h2><p class="wf-card-sub">{{suppliers.length}} record(s)</p></div></div>
+          {{#if suppliers.length}}
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead><tr><th>Supplier</th><th>Contact</th><th>Items</th><th>Status</th><th>Update</th></tr></thead>
+                <tbody>
+                  {{#each suppliers}}
+                    <tr>
+                      <td>
+                        <form id="supplier-form-{{id}}" method="POST" action="/inventory/suppliers/{{id}}">
+                          <input type="hidden" name="_csrf" value="{{../csrfToken}}">
+                          <input class="wf-input" name="name" type="text" maxlength="120" value="{{name}}" {{#unless ../canUpdate}}readonly{{/unless}}>
+                          <div class="wf-muted wf-small">{{#if address}}{{address}}{{else}}No address{{/if}}</div>
+                        </form>
+                      </td>
+                      <td>
+                        <input class="wf-input" form="supplier-form-{{id}}" name="contact_person" type="text" maxlength="120" value="{{contactPerson}}" placeholder="Contact" {{#unless ../canUpdate}}readonly{{/unless}}>
+                        <input class="wf-input" form="supplier-form-{{id}}" name="phone" type="tel" maxlength="40" value="{{phone}}" placeholder="Phone" style="margin-top:6px" {{#unless ../canUpdate}}readonly{{/unless}}>
+                        <input class="wf-input" form="supplier-form-{{id}}" name="email" type="email" maxlength="160" value="{{email}}" placeholder="Email" style="margin-top:6px" {{#unless ../canUpdate}}readonly{{/unless}}>
+                        <input type="hidden" form="supplier-form-{{id}}" name="address" value="{{address}}">
+                        <input type="hidden" form="supplier-form-{{id}}" name="notes" value="{{notes}}">
+                      </td>
+                      <td>{{items.length}}</td>
+                      <td>
+                        {{#if isActive}}<span class="wf-badge wf-badge-sage">Active</span>{{else}}<span class="wf-badge wf-badge-neutral">Inactive</span>{{/if}}
+                        {{#if ../canUpdate}}
+                          <select class="wf-select" form="supplier-form-{{id}}" name="is_active" style="margin-top:6px">
+                            <option value="1" {{#if isActive}}selected{{/if}}>Active</option>
+                            <option value="0" {{#unless isActive}}selected{{/unless}}>Inactive</option>
+                          </select>
+                        {{/if}}
+                      </td>
+                      <td>
+                        {{#if ../canUpdate}}<button class="wf-btn wf-btn-sm wf-btn-secondary" type="submit" form="supplier-form-{{id}}">Save</button>{{else}}<span class="wf-muted wf-small">Read only</span>{{/if}}
+                      </td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+          {{else}}
+            <div class="wf-table-empty">No supplier records yet.</div>
+          {{/if}}
+        </section>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

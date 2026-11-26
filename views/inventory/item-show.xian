@@ -1,0 +1,163 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Inventory · <code>{{item.sku}}</code></span>
+            <h1 class="wf-page-title">{{item.name}}</h1>
+            <p class="wf-page-sub">
+              {{#if item.category}}{{item.category.name}} · {{/if}}{{item.unit}} ·
+              {{#if item.isActive}}<span class="wf-badge wf-badge-sage">Active</span>{{else}}<span class="wf-badge wf-badge-neutral">Inactive</span>{{/if}}
+            </p>
+          </div>
+          <div class="wf-actions">
+            <a class="wf-btn wf-btn-secondary" href="/inventory">Back to inventory</a>
+            {{#if canUpdate}}<a class="wf-btn wf-btn-primary" href="/inventory/items/{{item.id}}/edit">Edit item</a>{{/if}}
+          </div>
+        </div>
+
+        <section class="wf-kpi-grid">
+          <article class="wf-kpi"><div class="wf-kpi-label">On hand</div><div class="wf-kpi-value {{#if (lte item.quantityOnHand item.reorderThreshold)}}is-warn{{/if}}">{{item.quantityOnHand}} <span class="wf-small">{{item.unit}}</span></div><div class="wf-kpi-note">reorder at {{item.reorderThreshold}} {{item.unit}}</div></article>
+          <article class="wf-kpi"><div class="wf-kpi-label">Unit cost</div><div class="wf-kpi-value" style="font-size:22px">{{formatMoney item.unitCost}}</div></article>
+          <article class="wf-kpi"><div class="wf-kpi-label">Stock value</div><div class="wf-kpi-value" style="font-size:22px">{{formatMoney (multiply item.quantityOnHand item.unitCost)}}</div></article>
+          <article class="wf-kpi"><div class="wf-kpi-label">Expires</div><div class="wf-kpi-value" style="font-size:20px">{{#if item.expiresAt}}{{formatDate item.expiresAt}}{{else}}—{{/if}}</div><div class="wf-kpi-note">{{#if item.storageArea}}{{item.storageArea}}{{else}}no storage area{{/if}}</div></article>
+        </section>
+
+        <div class="wf-grid-2" style="margin-top:20px">
+          {{#if canUpdate}}
+            <section class="wf-card">
+              <div class="wf-card-head"><div><h2 class="wf-card-title">Record stock movement</h2><p class="wf-card-sub">Every change is written to the append-only ledger</p></div></div>
+              <form method="POST" action="/inventory/items/{{item.id}}/stock">
+                <input type="hidden" name="_csrf" value="{{csrfToken}}">
+
+                <div class="wf-grid-2">
+                  <div class="wf-field">
+                    <label for="stock-type">Movement</label>
+                    <select class="wf-select" id="stock-type" name="type">
+                      <option value="receive">Receive / stock-in</option>
+                      <option value="issue">Issue / stock-out</option>
+                      <option value="waste">Waste / spoilage</option>
+                      <option value="adjustment">Adjustment (+ or −)</option>
+                    </select>
+                  </div>
+                  <div class="wf-field">
+                    <label for="stock-qty">Quantity ({{item.unit}})</label>
+                    <input class="wf-input" id="stock-qty" name="quantity" type="number" step="0.001" required>
+                  </div>
+                </div>
+
+                <div class="wf-grid-2">
+                  <div class="wf-field">
+                    <label for="stock-cost">Unit cost</label>
+                    <input class="wf-input" id="stock-cost" name="unit_cost" type="number" step="0.0001" min="0" placeholder="{{item.unitCost}}">
+                    <p class="wf-help">Optional for receiving; updates the item's unit cost.</p>
+                  </div>
+                  <div class="wf-field">
+                    <label for="stock-supplier">Supplier</label>
+                    <select class="wf-select" id="stock-supplier" name="supplier_id">
+                      <option value="">None</option>
+                      {{#each suppliers}}<option value="{{id}}" {{#if (eq (toString id) (toString ../item.supplierId))}}selected{{/if}}>{{name}}</option>{{/each}}
+                    </select>
+                  </div>
+                </div>
+
+                <div class="wf-field">
+                  <label for="stock-reference">Reference / delivery no.</label>
+                  <input class="wf-input" id="stock-reference" name="reference_no" type="text" maxlength="60" placeholder="DR-2026-001">
+                </div>
+                <div class="wf-field">
+                  <label for="stock-reason">Reason</label>
+                  <input class="wf-input" id="stock-reason" name="reason" type="text" maxlength="255" placeholder="Required for issue, waste and adjustment">
+                </div>
+
+                <div class="wf-form-actions">
+                  <button class="wf-btn wf-btn-primary" type="submit">Record movement</button>
+                </div>
+              </form>
+            </section>
+          {{/if}}
+
+          <section class="wf-card">
+            <div class="wf-card-head"><div><h2 class="wf-card-title">Item details</h2><p class="wf-card-sub">Master data</p></div></div>
+            <div class="wf-meta-list">
+              <div class="wf-meta-row"><span class="wf-meta-label">SKU</span><span class="wf-meta-value"><code>{{item.sku}}</code></span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Category</span><span class="wf-meta-value">{{#if item.category}}{{item.category.name}}{{else}}Uncategorised{{/if}}</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Supplier</span><span class="wf-meta-value">{{#if item.supplier}}{{item.supplier.name}}{{else}}None{{/if}}</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Storage</span><span class="wf-meta-value">{{#if item.storageArea}}{{item.storageArea}}{{else}}—{{/if}}</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Notes</span><span class="wf-meta-value">{{#if item.notes}}{{item.notes}}{{else}}—{{/if}}</span></div>
+            </div>
+            {{#if canDelete}}
+              <form method="POST" action="/inventory/items/{{item.id}}/active" style="margin-top:16px">
+                <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                <input type="hidden" name="active" value="{{#if item.isActive}}0{{else}}1{{/if}}">
+                <button class="wf-btn wf-btn-sm {{#if item.isActive}}wf-btn-ghost{{else}}wf-btn-secondary{{/if}}" type="submit" onclick="return confirm('{{#if item.isActive}}Deactivate{{else}}Activate{{/if}} this item? Historical movements are kept.')">
+                  {{#if item.isActive}}Deactivate item{{else}}Activate item{{/if}}
+                </button>
+              </form>
+            {{/if}}
+          </section>
+        </div>
+
+        <section class="wf-card" style="margin-top:20px">
+          <div class="wf-card-head">
+            <div><h2 class="wf-card-title">Used in recipes</h2><p class="wf-card-sub">Menu items that consume this ingredient</p></div>
+            <a class="wf-btn wf-btn-sm wf-btn-ghost" href="/inventory/recipes">Open recipes</a>
+          </div>
+          {{#if item.recipeLines.length}}
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead><tr><th>Menu item</th><th class="wf-num">Per serving</th></tr></thead>
+                <tbody>
+                  {{#each item.recipeLines}}
+                    <tr><td>{{menuItem.name}} <span class="wf-muted wf-small"><code>{{menuItem.sku}}</code></span></td><td class="wf-num">{{quantity}} {{../item.unit}}</td></tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+          {{else}}
+            <div class="wf-table-empty">This ingredient is not used in any recipe yet.</div>
+          {{/if}}
+        </section>
+
+        <section class="wf-card" style="margin-top:20px">
+          <div class="wf-card-head">
+            <div><h2 class="wf-card-title">Movement history</h2><p class="wf-card-sub">Latest 60 ledger rows</p></div>
+            <a class="wf-btn wf-btn-sm wf-btn-ghost" href="/inventory/movements?item={{item.id}}">Full ledger</a>
+          </div>
+          {{#if movements.length}}
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead><tr><th>When</th><th>Type</th><th class="wf-num">Change</th><th class="wf-num">Balance</th><th>Reference</th><th>By</th><th>Notes</th></tr></thead>
+                <tbody>
+                  {{#each movements}}
+                    <tr>
+                      <td>{{formatDateTime createdAt}}</td>
+                      <td><span class="wf-badge {{#if (eq type "sale")}}wf-badge-info{{else}}{{#if (eq type "restore")}}wf-badge-sage{{else}}{{#if (eq type "receive")}}wf-badge-sage{{else}}wf-badge-neutral{{/if}}{{/if}}{{/if}}">{{titleCase type}}</span></td>
+                      <td class="wf-num">{{#if (gt quantityDelta 0)}}+{{/if}}{{quantityDelta}}</td>
+                      <td class="wf-num">{{balanceAfter}}</td>
+                      <td>{{#if referenceType}}<code>{{referenceType}}{{#if referenceId}}#{{referenceId}}{{/if}}</code>{{else}}—{{/if}}</td>
+                      <td>{{#if user}}{{user.name}}{{else}}System{{/if}}</td>
+                      <td class="wf-small">{{#if notes}}{{notes}}{{else}}—{{/if}}</td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+          {{else}}
+            <div class="wf-table-empty">No stock movement recorded for this item yet.</div>
+          {{/if}}
+        </section>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

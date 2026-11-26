@@ -1,0 +1,16 @@
+{{#if success_msg}}
+  {{#each success_msg}}
+    <div class="wf-alert wf-alert-success" role="status">
+      <span aria-hidden="true">✓</span>
+      <span>{{this}}</span>
+    </div>
+  {{/each}}
+{{/if}}
+{{#if error_msg}}
+  {{#each error_msg}}
+    <div class="wf-alert wf-alert-error" role="alert">
+      <span aria-hidden="true">!</span>
+      <span>{{this}}</span>
+    </div>
+  {{/each}}
+{{/if}}

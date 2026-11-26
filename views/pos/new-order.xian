@@ -1,0 +1,182 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content wf-content-wide">
+        {{> flash}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Phase 4 · Point of sale</span>
+            <h1 class="wf-page-title">New order</h1>
+            <p class="wf-page-sub">
+              Terminal {{posSettings.terminalId}} · VAT {{posSettings.taxRate}}% included · service charge {{posSettings.serviceChargeRate}}%
+            </p>
+          </div>
+          <div class="wf-actions">
+            <a class="wf-btn wf-btn-ghost" href="/pos">Back to POS</a>
+          </div>
+        </div>
+
+        {{#unless shift}}
+          <div class="wf-alert wf-alert-error">
+            <span aria-hidden="true">!</span>
+            <span>No cashier shift is open. <a href="/pos">Open a shift</a> before creating an order.</span>
+          </div>
+        {{else}}
+          {{#unless isMyShift}}
+            <div class="wf-alert wf-alert-error">
+              <span aria-hidden="true">!</span>
+              <span>Terminal {{shift.terminal}} is open under another cashier. You cannot record a sale on it.</span>
+            </div>
+          {{/unless}}
+        {{/unless}}
+
+        <div class="wf-pos-layout">
+          <section class="wf-pos-menu" aria-label="Menu">
+            <div class="wf-pos-menu-head">
+              <div class="wf-field" style="margin:0;flex:1">
+                <label for="menu-search">Find a menu item</label>
+                <input class="wf-input" id="menu-search" type="search" placeholder="Search by name or SKU" data-menu-search autocomplete="off">
+              </div>
+              <span class="wf-badge wf-badge-neutral" data-cart-count>0 in cart</span>
+            </div>
+
+            {{#each groups}}
+              {{#if items.length}}
+                <div class="wf-pos-group" data-menu-group>
+                  <h2 class="wf-pos-group-title">{{name}}</h2>
+                  <div class="wf-pos-products">
+                    {{#each items}}
+                      <button class="wf-pos-product" type="button"
+                        data-add-item
+                        data-id="{{id}}"
+                        data-name="{{name}}"
+                        data-price="{{price}}"
+                        data-taxable="{{#if isTaxable}}1{{else}}0{{/if}}"
+                        data-search="{{name}} {{sku}}">
+                        <span class="wf-pos-product-name">{{name}}</span>
+                        <span class="wf-pos-product-meta">{{sku}}</span>
+                        <span class="wf-pos-product-price">{{formatMoney price}}</span>
+                      </button>
+                    {{/each}}
+                  </div>
+                </div>
+              {{/if}}
+            {{/each}}
+
+            {{#if uncategorised.length}}
+              <div class="wf-pos-group">
+                <h2 class="wf-pos-group-title">Other items</h2>
+                <div class="wf-pos-products">
+                  {{#each uncategorised}}
+                    <button class="wf-pos-product" type="button"
+                      data-add-item
+                      data-id="{{id}}"
+                      data-name="{{name}}"
+                      data-price="{{price}}"
+                      data-taxable="{{#if isTaxable}}1{{else}}0{{/if}}"
+                      data-search="{{name}} {{sku}}">
+                      <span class="wf-pos-product-name">{{name}}</span>
+                      <span class="wf-pos-product-meta">{{sku}}</span>
+                      <span class="wf-pos-product-price">{{formatMoney price}}</span>
+                    </button>
+                  {{/each}}
+                </div>
+              </div>
+            {{/if}}
+
+            {{#unless menuItems.length}}
+              <div class="wf-table-empty">No active and available menu item exists. Menu administration is scheduled for P6.</div>
+            {{/unless}}
+          </section>
+
+          <aside class="wf-pos-cart" aria-label="Cart and order details">
+            <form method="POST" action="/pos/orders" id="pos-cart-form"
+              data-tax-rate="{{posSettings.taxRate}}" data-service-rate="{{posSettings.serviceChargeRate}}">
+              <input type="hidden" name="_csrf" value="{{csrfToken}}">
+              <input type="hidden" name="items" value="[]" data-cart-input>
+
+              <div class="wf-pos-cart-head">
+                <h2>Current order</h2>
+                <button class="wf-btn wf-btn-sm wf-btn-ghost" type="button" data-clear-cart>Clear</button>
+              </div>
+
+              <div class="wf-pos-cart-rows" data-cart-rows>
+                <div class="wf-pos-cart-empty" data-cart-empty>Tap a menu item to add it to the order.</div>
+              </div>
+
+              <noscript>
+                <div class="wf-alert wf-alert-error">
+                  <span aria-hidden="true">!</span>
+                  <span>JavaScript is required to build a cart. Enable JavaScript, then reload this page.</span>
+                </div>
+              </noscript>
+
+              <div class="wf-pos-fields">
+                <div class="wf-field">
+                  <label for="order-type">Order type</label>
+                  <select class="wf-select" id="order-type" name="order_type" data-order-type>
+                    <option value="dine_in" {{#if (eq preselectedType "dine_in")}}selected{{/if}}>Dine-in</option>
+                    <option value="takeaway" {{#if (eq preselectedType "takeaway")}}selected{{/if}}>Takeaway</option>
+                  </select>
+                </div>
+
+                <div class="wf-field">
+                  <label for="reservation-id">Seated reservation (optional)</label>
+                  <select class="wf-select" id="reservation-id" name="reservation_id" data-reservation>
+                    <option value="">Walk-in / no reservation</option>
+                    {{#each seatedReservations}}
+                      <option value="{{id}}" data-guest="{{guestName}}" {{#if tableId}}data-table="{{tableId}}"{{/if}}
+                        {{#if (eq id ../preselectedReservation)}}selected{{/if}}>
+                        {{code}} · {{guestName}} · party of {{partySize}}
+                      </option>
+                    {{/each}}
+                  </select>
+                </div>
+
+                <div class="wf-field">
+                  <label for="table-id">Table (optional)</label>
+                  <select class="wf-select" id="table-id" name="table_id" data-table>
+                    <option value="">No table</option>
+                    {{#each tables}}
+                      <option value="{{id}}" {{#if (eq id ../preselectedTable)}}selected{{/if}}>{{label}} · seats {{capacity}}</option>
+                    {{/each}}
+                  </select>
+                </div>
+
+                <div class="wf-field">
+                  <label for="guest-label">Guest label (optional)</label>
+                  <input class="wf-input" id="guest-label" name="guest_label" type="text" maxlength="120" placeholder="e.g.table of 4 by the window" data-guest-label>
+                </div>
+
+                <div class="wf-field">
+                  <label for="order-notes">Kitchen notes (optional)</label>
+                  <textarea class="wf-input" id="order-notes" name="notes" rows="2" maxlength="400"></textarea>
+                </div>
+              </div>
+
+              <dl class="wf-pos-totals">
+                <div><dt>Subtotal</dt><dd data-cart-subtotal>{{formatMoney 0}}</dd></div>
+                <div><dt>VAT included</dt><dd data-cart-vat>{{formatMoney 0}}</dd></div>
+                <div><dt>Service charge</dt><dd>{{formatMoney 0}}</dd></div>
+                <div class="wf-pos-total-row"><dt>Total due</dt><dd data-cart-total>{{formatMoney 0}}</dd></div>
+              </dl>
+
+              <p class="wf-help">Discounts are requested on the order page and need Admin approval before payment.</p>
+
+              <button class="wf-btn wf-btn-primary wf-btn-block" type="submit" data-cart-submit disabled>Create order</button>
+            </form>
+          </aside>
+        </div>
+      </main>
+
+      <script src="/js/pos.js" defer></script>
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

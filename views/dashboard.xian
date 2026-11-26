@@ -1,0 +1,227 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Operations overview</span>
+            <h1 class="wf-page-title">Good day, {{account.name}}.</h1>
+            <p class="wf-page-sub">
+              {{account.role}}{{#if account.employeeNo}} · Employee {{account.employeeNo}}{{/if}}
+              · Live figures from the shared restaurant database
+            </p>
+          </div>
+          <div class="wf-actions">
+            {{#if (can "pos" "create")}}<a class="wf-btn wf-btn-primary" href="/pos/orders/new">New order</a>{{/if}}
+            {{#if (can "reservations" "create")}}<a class="wf-btn wf-btn-secondary" href="/reservations/new">New reservation</a>{{/if}}
+            {{#if (can "admin" "view")}}<a class="wf-btn wf-btn-ghost" href="/admin/system">System health</a>{{/if}}
+          </div>
+        </div>
+
+        {{#if admin}}
+          <section aria-label="Admin summary">
+            <div class="wf-section-label">Business summary</div>
+            <div class="wf-kpi-grid">
+              <article class="wf-kpi">
+                <div class="wf-kpi-label">Sales today</div>
+                <div class="wf-kpi-value">{{formatMoney admin.salesToday}}</div>
+                <div class="wf-kpi-note">{{admin.paidOrdersToday}} paid order(s)</div>
+              </article>
+              <article class="wf-kpi">
+                <div class="wf-kpi-label">Reservations today</div>
+                <div class="wf-kpi-value">{{admin.reservationsToday}}</div>
+                <div class="wf-kpi-note">excluding cancelled and rejected</div>
+              </article>
+              <article class="wf-kpi">
+                <div class="wf-kpi-label">Pending approvals</div>
+                <div class="wf-kpi-value">{{admin.pendingApprovals}}</div>
+                <div class="wf-kpi-note {{#if (gt admin.pendingApprovals 0)}}is-warn{{/if}}">Senior/PWD discounts awaiting review</div>
+              </article>
+              <article class="wf-kpi">
+                <div class="wf-kpi-label">Active accounts</div>
+                <div class="wf-kpi-value">{{admin.activeUsers}}</div>
+                <div class="wf-kpi-note">of {{admin.totalUsers}} · {{admin.roleCount}} active roles</div>
+              </article>
+              <article class="wf-kpi">
+                <div class="wf-kpi-label">Employees</div>
+                <div class="wf-kpi-value">{{admin.employeeCount}}</div>
+                <div class="wf-kpi-note">{{admin.activeEmployees}} active · {{admin.employeesWithoutAccounts}} without a login</div>
+              </article>
+            </div>
+          </section>
+        {{/if}}
+
+        {{#if hr}}
+          <div class="wf-grid-2" style="margin-top:20px">
+            <section class="wf-card">
+              <div class="wf-card-head">
+                <div>
+                  <h2 class="wf-card-title">HR today</h2>
+                  <p class="wf-card-sub">Employees, attendance and leave</p>
+                </div>
+                {{#if (can "hr" "view")}}<a class="wf-btn wf-btn-sm wf-btn-secondary" href="/hr">Open HR</a>{{/if}}
+              </div>
+              <div class="wf-kpi-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+                <article class="wf-kpi"><div class="wf-kpi-label">Active employees</div><div class="wf-kpi-value">{{hr.activeEmployees}}</div></article>
+                <article class="wf-kpi"><div class="wf-kpi-label">On leave</div><div class="wf-kpi-value">{{hr.onLeave}}</div></article>
+                <article class="wf-kpi"><div class="wf-kpi-label">Attendance today</div><div class="wf-kpi-value">{{hr.attendanceToday}}</div></article>
+                <article class="wf-kpi"><div class="wf-kpi-label">Pending leave</div><div class="wf-kpi-value">{{hr.pendingLeave}}</div></article>
+              </div>
+            </section>
+
+            <section class="wf-card">
+              <div class="wf-card-head">
+                <div>
+                  <h2 class="wf-card-title">Your access</h2>
+                  <p class="wf-card-sub">Loaded from your role in the database</p>
+                </div>
+                <span class="wf-badge wf-badge-sage">Active</span>
+              </div>
+              <div class="wf-meta-list">
+                <div class="wf-meta-row"><span class="wf-meta-label">Account</span><span class="wf-meta-value">{{account.email}}</span></div>
+                <div class="wf-meta-row"><span class="wf-meta-label">Role</span><span class="wf-meta-value">{{account.role}}</span></div>
+                <div class="wf-meta-row"><span class="wf-meta-label">Last sign-in</span><span class="wf-meta-value">{{formatDateTime currentUser.lastLoginAt}}</span></div>
+              </div>
+              <hr class="wf-divider">
+              <div class="wf-chip-row">
+                {{#each account.modules}}<span class="wf-chip">{{titleCase this}}</span>{{else}}<span class="wf-chip is-muted">No module permissions</span>{{/each}}
+              </div>
+            </section>
+          </div>
+        {{else}}
+          <div class="wf-grid-2" style="margin-top:20px">
+            <section class="wf-card">
+              <div class="wf-card-head">
+                <div>
+                  <h2 class="wf-card-title">Your access</h2>
+                  <p class="wf-card-sub">Loaded from your role in the database</p>
+                </div>
+                <span class="wf-badge wf-badge-sage">Active</span>
+              </div>
+              <div class="wf-meta-list">
+                <div class="wf-meta-row"><span class="wf-meta-label">Account</span><span class="wf-meta-value">{{account.email}}</span></div>
+                <div class="wf-meta-row"><span class="wf-meta-label">Role</span><span class="wf-meta-value">{{account.role}}</span></div>
+                <div class="wf-meta-row"><span class="wf-meta-label">Last sign-in</span><span class="wf-meta-value">{{formatDateTime currentUser.lastLoginAt}}</span></div>
+              </div>
+              <hr class="wf-divider">
+              <div class="wf-chip-row">
+                {{#each account.modules}}<span class="wf-chip">{{titleCase this}}</span>{{else}}<span class="wf-chip is-muted">No module permissions</span>{{/each}}
+              </div>
+            </section>
+
+            {{#if pos}}
+              <section class="wf-card">
+                <div class="wf-card-head">
+                  <div><h2 class="wf-card-title">Point of sale</h2><p class="wf-card-sub">Today at a glance</p></div>
+                  <a class="wf-btn wf-btn-sm wf-btn-secondary" href="/pos">Open POS</a>
+                </div>
+                <div class="wf-kpi-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+                  <article class="wf-kpi"><div class="wf-kpi-label">Sales today</div><div class="wf-kpi-value">{{formatMoney pos.salesToday}}</div></article>
+                  <article class="wf-kpi"><div class="wf-kpi-label">Open orders</div><div class="wf-kpi-value">{{pos.openOrders}}</div></article>
+                  <article class="wf-kpi"><div class="wf-kpi-label">Paid orders</div><div class="wf-kpi-value">{{pos.paidOrdersToday}}</div></article>
+                  <article class="wf-kpi"><div class="wf-kpi-label">Shift</div><div class="wf-kpi-value" style="font-size:20px">{{#if pos.shift}}Open{{else}}Closed{{/if}}</div><div class="wf-kpi-note">{{#if pos.shift}}{{pos.shift.terminal}}{{else}}open a shift to sell{{/if}}</div></article>
+                </div>
+              </section>
+            {{/if}}
+          </div>
+        {{/if}}
+
+        {{#if inventory}}
+          <div class="wf-grid-2" style="margin-top:20px">
+            <section class="wf-card">
+              <div class="wf-card-head">
+                <div><h2 class="wf-card-title">Inventory health</h2><p class="wf-card-sub">Live stock balances</p></div>
+                <a class="wf-btn wf-btn-sm wf-btn-secondary" href="/inventory">Open inventory</a>
+              </div>
+              <div class="wf-kpi-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+                <article class="wf-kpi"><div class="wf-kpi-label">Active items</div><div class="wf-kpi-value">{{inventory.totalItems}}</div></article>
+                <article class="wf-kpi"><div class="wf-kpi-label">Low stock</div><div class="wf-kpi-value {{#if (gt inventory.lowStock 0)}}is-warn{{/if}}">{{inventory.lowStock}}</div></article>
+                <article class="wf-kpi"><div class="wf-kpi-label">Out of stock</div><div class="wf-kpi-value">{{inventory.outOfStock}}</div></article>
+                <article class="wf-kpi"><div class="wf-kpi-label">Stock value</div><div class="wf-kpi-value" style="font-size:20px">{{formatMoney inventory.stockValue}}</div></article>
+              </div>
+            </section>
+
+            <section class="wf-card">
+              <div class="wf-card-head">
+                <div><h2 class="wf-card-title">Low-stock alerts</h2><p class="wf-card-sub">quantity_on_hand ≤ reorder_threshold</p></div>
+                <span class="wf-badge {{#if (gt inventory.lowStock 0)}}wf-badge-amber{{else}}wf-badge-sage{{/if}}">{{inventory.lowStock}} item(s)</span>
+              </div>
+              {{#if inventory.lowRows.length}}
+                <div class="wf-table-wrap">
+                  <table class="wf-table">
+                    <thead><tr><th>Ingredient</th><th class="wf-num">On hand</th><th class="wf-num">Reorder at</th></tr></thead>
+                    <tbody>
+                      {{#each inventory.lowRows}}
+                        <tr>
+                          <td><a href="/inventory/items/{{id}}">{{name}}</a></td>
+                          <td class="wf-num">{{quantityOnHand}} {{unit}}</td>
+                          <td class="wf-num">{{reorderThreshold}} {{unit}}</td>
+                        </tr>
+                      {{/each}}
+                    </tbody>
+                  </table>
+                </div>
+              {{else}}
+                <div class="wf-table-empty">No item is at or below its reorder level.</div>
+              {{/if}}
+            </section>
+          </div>
+        {{/if}}
+
+        {{#if reservations}}
+          <section class="wf-card" style="margin-top:20px">
+            <div class="wf-card-head">
+              <div><h2 class="wf-card-title">Reservations today</h2><p class="wf-card-sub">Front-of-house floor state</p></div>
+              <a class="wf-btn wf-btn-sm wf-btn-secondary" href="/reservations">Open reservations</a>
+            </div>
+            <div class="wf-kpi-grid">
+              <article class="wf-kpi"><div class="wf-kpi-label">Bookings today</div><div class="wf-kpi-value">{{reservations.todayTotal}}</div></article>
+              <article class="wf-kpi"><div class="wf-kpi-label">Pending confirmation</div><div class="wf-kpi-value">{{reservations.pending}}</div></article>
+              <article class="wf-kpi"><div class="wf-kpi-label">Seated now</div><div class="wf-kpi-value">{{reservations.seated}}</div></article>
+              <article class="wf-kpi"><div class="wf-kpi-label">Tables available</div><div class="wf-kpi-value">{{reservations.availableTables}}</div><div class="wf-kpi-note">of {{reservations.totalTables}} active tables</div></article>
+            </div>
+          </section>
+        {{/if}}
+
+        <section class="wf-card" style="margin-top:20px">
+          <div class="wf-card-head">
+            <div>
+              <h2 class="wf-card-title">Recent activity</h2>
+              <p class="wf-card-sub">{{#if allowed.admin}}All audit entries{{else}}Your audit entries{{/if}}</p>
+            </div>
+            {{#if (can "admin" "view")}}<a class="wf-btn wf-btn-sm wf-btn-ghost" href="/admin/audit">Open audit log</a>{{/if}}
+          </div>
+
+          {{#if recentAudit.length}}
+            <div class="wf-activity">
+              {{#each recentAudit}}
+                <div class="wf-activity-item">
+                  <span class="wf-activity-dot" aria-hidden="true"></span>
+                  <div style="flex:1">
+                    <div class="wf-strong">{{titleCase this.action}}</div>
+                    <div class="wf-muted wf-small">
+                      {{#if this.description}}{{this.description}}{{else}}{{this.module}}{{/if}}
+                      {{#if this.user}} · {{this.user.name}}{{/if}}
+                    </div>
+                  </div>
+                  <span class="wf-activity-time">{{formatDateTime this.createdAt}}</span>
+                </div>
+              {{/each}}
+            </div>
+          {{else}}
+            <div class="wf-table-empty">No audit activity recorded yet.</div>
+          {{/if}}
+        </section>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>
