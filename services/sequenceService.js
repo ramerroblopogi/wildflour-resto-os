@@ -36,6 +36,16 @@ export function businessDateStamp(date = new Date()) {
 }
 
 /**
+ * Makes sure the daily counter row exists before it is locked.
+ * `last_value` starts at 0 and consumes no number, so a rolled-back caller
+ * leaves no gap behind.
+ */
+const ENSURE_COUNTER_SQL =
+  "INSERT IGNORE INTO pos_document_sequences " +
+  "(scope, business_date, `last_value`, created_at, updated_at) " +
+  "VALUES (?, ?, 0, NOW(), NOW())";
+
+/**
  * Reserves and returns the next number for a scope.
  * MUST be called inside a transaction; it takes a row lock on the counter.
  */
@@ -47,32 +57,40 @@ export async function nextDocumentNumber({ scope, transaction, date = new Date()
   const stamp = businessDateStamp(date);
   const businessDate = manilaDate(date);
 
-  // First number of a new day can be raced by two transactions that both see an
-  // empty counter. The UNIQUE(scope, business_date) index decides the winner;
-  // the loser retries against the committed row instead of failing the sale.
+  // First number of a new day can be raced by two transactions. If both lock a
+  // counter that does not exist yet they take compatible gap locks and then
+  // deadlock on the INSERT; a deadlocked transaction cannot be retried in
+  // place, so the sale would fail. Creating the row first (0, ignored if it
+  // already exists) makes the lock below a point lock on a real row: the
+  // second transaction waits on the counter instead of deadlocking.
   for (let attempt = 0; attempt < 4; attempt += 1) {
     try {
+      await sequelize.query(ENSURE_COUNTER_SQL, {
+        replacements: [scope, businessDate],
+        transaction,
+      });
+
       const [rows] = await sequelize.query(
         "SELECT id, `last_value` FROM pos_document_sequences " +
           "WHERE scope = ? AND business_date = ? FOR UPDATE",
         { replacements: [scope, businessDate], transaction }
       );
 
-      let next;
+      // The row must exist now; a missing row means the insert was ignored
+      // against a row this transaction cannot read, which the unique index
+      // has already decided. Retry rather than allocate a colliding number.
       if (!rows.length) {
-        next = 1;
-        await sequelize.query(
-          "INSERT INTO pos_document_sequences (scope, business_date, `last_value`, created_at, updated_at) " +
-            "VALUES (?, ?, ?, NOW(), NOW())",
-          { replacements: [scope, businessDate, next], transaction }
-        );
-      } else {
-        next = Number(rows[0].last_value) + 1;
-        await sequelize.query(
-          "UPDATE pos_document_sequences SET `last_value` = ?, updated_at = NOW() WHERE id = ?",
-          { replacements: [next, rows[0].id], transaction }
-        );
+        if (attempt === 3) {
+          throw new Error("Could not lock the document counter row for this business date.");
+        }
+        continue;
       }
+
+      const next = Number(rows[0].last_value) + 1;
+      await sequelize.query(
+        "UPDATE pos_document_sequences SET `last_value` = ?, updated_at = NOW() WHERE id = ?",
+        { replacements: [next, rows[0].id], transaction }
+      );
 
       return `${prefix}-${stamp}-${String(next).padStart(4, "0")}`;
     } catch (error) {
