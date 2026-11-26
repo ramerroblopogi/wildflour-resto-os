@@ -95,7 +95,29 @@ async function foreignKeyExists(queryInterface, table, constraintName) {
 
 async function addColumnIfMissing(queryInterface, table, column, definition) {
   if (await columnExists(queryInterface, table, column)) return;
-  await queryInterface.addColumn(table, column, definition);
+  // TiDB cannot add a column and a foreign key on it in one ALTER (Error 1072),
+  // so the constraint is a separate statement. MySQL accepts both forms.
+  const { references, onDelete, onUpdate, ...columnDefinition } = definition;
+  await queryInterface.addColumn(table, column, columnDefinition);
+  if (!references) return;
+  const name = `${table}_${column}_foreign_idx`;
+  const [existing] = await q(queryInterface).query(
+    "SELECT COUNT(*) AS total FROM information_schema.table_constraints " +
+      "WHERE constraint_schema = DATABASE() AND table_name = ? AND constraint_name = ?",
+    { replacements: [table, name], type: "SELECT" }
+  );
+  if (Number(existing[0]?.total || 0) > 0) return;
+  await queryInterface.addConstraint(table, {
+    fields: [column],
+    type: "foreign key",
+    name,
+    references: {
+      table: references.model || references.table,
+      field: references.key || references.field,
+    },
+    onDelete,
+    onUpdate,
+  });
 }
 
 async function addIndexIfMissing(queryInterface, table, fields, options = {}) {

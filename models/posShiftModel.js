@@ -3,7 +3,7 @@ import { sequelize } from "./db.js";
 
 /**
  * Cashier till session. A shift belongs to one active employee and one
- * terminal; `open_terminal_key` (generated in migration 005) enforces at most
+ * terminal; the UNIQUE expression index added in migration 005 enforces at most
  * one open shift per terminal at the database level.
  */
 export const PosShift = sequelize.define(

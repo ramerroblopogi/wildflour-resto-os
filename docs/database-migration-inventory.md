@@ -44,7 +44,7 @@ on the filename.
 | `pos_orders` | `active_reservation_key` INT NULL | Unique guard: one active order per reservation; cleared on void/refund |
 | `pos_shifts` | `terminal` VARCHAR(20) DEFAULT 'POS-1' | Terminal identity |
 | `pos_shifts` | `variance`, `closed_by` | Cash reconciliation and closer |
-| `pos_shifts` | `open_terminal_key` generated STORED | Returns the terminal only while the shift is open |
+| `pos_shifts` | UNIQUE expression index `pos_shifts_open_terminal_unique` | Terminal only while the shift is open (generated column replaced for TiDB compatibility) |
 | `payments` | `paid_at`, `shift_id`, `request_key` CHAR(64) | Shift reconciliation and idempotent submission |
 
 ### Tables
@@ -59,7 +59,7 @@ on the filename.
 
 - `pos_orders.order_no` (pre-existing UNIQUE)
 - `pos_orders.active_reservation_key` UNIQUE
-- `pos_shifts.open_terminal_key` UNIQUE
+- `pos_shifts` UNIQUE expression index `pos_shifts_open_terminal_unique` (one open shift per terminal)
 - `pos_shifts(terminal, status)`
 - `payments.request_key` UNIQUE
 - `payments(shift_id, method)`
@@ -122,8 +122,8 @@ passwords unless `resetAdmin` is explicitly requested.
 2. `SHOW TABLES LIKE 'pos%'` → 7 tables (`pos_orders`, `pos_order_items`,
    `pos_payments` is named `payments`, `pos_shifts`, `pos_receipts`,
    `pos_refunds`, `pos_document_sequences`).
-3. `SHOW CREATE TABLE pos_shifts` contains `open_terminal_key` and its UNIQUE
-   index.
+3. `SHOW CREATE TABLE pos_shifts` contains the `pos_shifts_open_terminal_unique`
+   UNIQUE expression index.
 4. `SHOW CREATE TABLE payments` contains `request_key` UNIQUE.
 5. `SELECT \`key\`, value FROM settings WHERE \`key\` LIKE 'pos\\_%'` → 2 rows.
 6. `SELECT COUNT(*) FROM role_permissions` → 22 after the five-role consolidation.

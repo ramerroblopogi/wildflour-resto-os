@@ -70,7 +70,29 @@ async function indexExists(queryInterface, table, indexName) {
 
 async function addColumnIfMissing(queryInterface, table, column, definition) {
   if (await columnExists(queryInterface, table, column)) return;
-  await queryInterface.addColumn(table, column, definition);
+  // TiDB cannot add a column and a foreign key on it in one ALTER (Error 1072),
+  // so the constraint is a separate statement. MySQL accepts both forms.
+  const { references, onDelete, onUpdate, ...columnDefinition } = definition;
+  await queryInterface.addColumn(table, column, columnDefinition);
+  if (!references) return;
+  const name = `${table}_${column}_foreign_idx`;
+  const [existing] = await q(queryInterface).query(
+    "SELECT COUNT(*) AS total FROM information_schema.table_constraints " +
+      "WHERE constraint_schema = DATABASE() AND table_name = ? AND constraint_name = ?",
+    { replacements: [table, name], type: "SELECT" }
+  );
+  if (Number(existing[0]?.total || 0) > 0) return;
+  await queryInterface.addConstraint(table, {
+    fields: [column],
+    type: "foreign key",
+    name,
+    references: {
+      table: references.model || references.table,
+      field: references.key || references.field,
+    },
+    onDelete,
+    onUpdate,
+  });
 }
 
 async function addIndexIfMissing(queryInterface, table, fields, options = {}) {
@@ -109,9 +131,13 @@ async function addForeignKeyIfMissing(
   });
 }
 
-async function addGeneratedColumn(queryInterface, table, column, ddl) {
-  if (await columnExists(queryInterface, table, column)) return;
-  await q(queryInterface).query(`ALTER TABLE \`${table}\` ADD COLUMN ${ddl}`);
+async function addOpenTerminalUniqueIndex(queryInterface) {
+  const name = "pos_shifts_open_terminal_unique";
+  if (await indexExists(queryInterface, "pos_shifts", name)) return;
+  await q(queryInterface).query(
+    `ALTER TABLE \`pos_shifts\` ADD UNIQUE INDEX \`${name}\` ` +
+      "((CASE WHEN `status` = 'open' THEN `terminal` ELSE NULL END))"
+  );
 }
 
 export async function up({ queryInterface, DataTypes }) {
@@ -156,20 +182,13 @@ export async function up({ queryInterface, DataTypes }) {
     }
   );
 
-  // A STORED generated column returns the terminal only while the shift is
-  // open, so a UNIQUE index permits exactly one open shift per terminal while
-  // still storing unlimited closed shifts (NULLs never collide in MySQL).
-  await addGeneratedColumn(
-    queryInterface,
-    "pos_shifts",
-    "open_terminal_key",
-    "`open_terminal_key` VARCHAR(20) GENERATED ALWAYS AS " +
-      "(CASE WHEN `status` = 'open' THEN `terminal` ELSE NULL END) STORED"
-  );
-  await addIndexIfMissing(queryInterface, "pos_shifts", ["open_terminal_key"], {
-    name: "pos_shifts_open_terminal_unique",
-    unique: true,
-  });
+  // At most one open shift per terminal, enforced by the database. A UNIQUE
+  // index over the expression "the terminal only while the shift is open" does
+  // the same job as the stored generated column it replaces: closed shifts all
+  // evaluate to NULL and NULLs never collide. The expression form is required
+  // because TiDB rejects adding a generated column through ALTER TABLE, while
+  // MySQL 8.0.13+ and TiDB both support expression indexes.
+  await addOpenTerminalUniqueIndex(queryInterface);
   await addIndexIfMissing(queryInterface, "pos_shifts", ["terminal", "status"], {
     name: "pos_shifts_terminal_status",
   });

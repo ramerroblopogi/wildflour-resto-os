@@ -77,7 +77,7 @@ test("the POS columns used by the services exist", async () => {
   }
 
   const shiftColumns = await columns("pos_shifts");
-  for (const column of ["terminal", "variance", "closed_by", "open_terminal_key"]) {
+  for (const column of ["terminal", "variance", "closed_by"]) {
     expect(shiftColumns[column]).toBeTruthy();
   }
 
@@ -104,7 +104,6 @@ test("uniqueness guards exist for numbering, payments, shifts and reservations",
     pos_receipts: ["receipt_no", "order_id"],
     pos_refunds: ["refund_no"],
     payments: ["request_key"],
-    pos_shifts: ["open_terminal_key"],
   };
 
   for (const [table, names] of Object.entries(expectations)) {
@@ -117,6 +116,18 @@ test("uniqueness guards exist for numbering, payments, shifts and reservations",
         unique: 0,
       });
     }
+
+    // The one-open-shift-per-terminal guard is a UNIQUE index over an
+    // expression rather than a stored generated column, because TiDB cannot add
+    // generated columns through ALTER TABLE. The guarantee is unchanged.
+    const shiftIndexes = await indexes("pos_shifts");
+    const openGuard = shiftIndexes.find(
+      (entry) => String(entry.name) === "pos_shifts_open_terminal_unique"
+    );
+    expect({
+      name: "pos_shifts_open_terminal_unique",
+      unique: openGuard ? Number(openGuard.nonUnique) : null,
+    }).toEqual({ name: "pos_shifts_open_terminal_unique", unique: 0 });
   }
 
   const orderIndexes = await indexes("pos_orders");

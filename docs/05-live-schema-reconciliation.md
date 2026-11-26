@@ -92,8 +92,8 @@ Migration **005-pos.js** extends the existing POS tables rather than replacing t
 - `menu_items.is_taxable`, `pos_order_items.is_taxable`
 - `pos_orders`: discount status/reference/holder, approver and void actor,
   `active_reservation_key` (unique active-order guard)
-- `pos_shifts`: `terminal`, generated `open_terminal_key` (one open shift per
-  terminal), `variance`, `closed_by`
+- `pos_shifts`: `terminal`, UNIQUE expression index (one open shift per
+   terminal), `variance`, `closed_by`
 - `payments`: `paid_at`, `shift_id`, `request_key` (idempotent submission)
 - New: `pos_receipts`, `pos_refunds`, `pos_document_sequences`
 - Settings: `pos_terminal_id`, `pos_receipt_footer`
