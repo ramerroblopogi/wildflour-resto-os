@@ -11,7 +11,7 @@
 
         <div class="wf-page-head">
           <div>
-            <span class="wf-eyebrow">Phase 3 · People operations</span>
+            <span class="wf-eyebrow">People operations</span>
             <h1 class="wf-page-title">HR overview</h1>
             <p class="wf-page-sub">
               Live counts for {{formatDate today}} · {{timezone}} · every figure is a database query

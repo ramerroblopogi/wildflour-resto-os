@@ -47,6 +47,25 @@ export const InventoryItem = sequelize.define(
       allowNull: false,
       defaultValue: false,
     },
+    // Provenance (migration 008); nullable so existing rows stay valid.
+    sourceUrl: { type: DataTypes.STRING(255), field: "source_url", allowNull: true },
+    sourceClassification: {
+      type: DataTypes.STRING(30),
+      field: "source_classification",
+      allowNull: true,
+    },
+    sourceDocumentRef: {
+      type: DataTypes.STRING(255),
+      field: "source_document_ref",
+      allowNull: true,
+    },
+    verifiedBy: { type: DataTypes.STRING(120), field: "verified_by", allowNull: true },
+    dateRecorded: { type: DataTypes.DATEONLY, field: "date_recorded", allowNull: true },
+    verificationStatus: {
+      type: DataTypes.STRING(30),
+      field: "verification_status",
+      allowNull: true,
+    },
   },
   {
     tableName: "inventory_items",

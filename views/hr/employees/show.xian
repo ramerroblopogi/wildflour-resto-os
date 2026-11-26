@@ -142,7 +142,7 @@
                 <tbody>
                   {{#each history}}
                     <tr>
-                      <td>{{formatDateTime createdAt}}</td>
+                      <td>{{formatDateTime created_at}}</td>
                       <td>{{#if fromStatus}}{{titleCase fromStatus}}{{else}}—{{/if}}</td>
                       <td>{{titleCase toStatus}}</td>
                       <td>{{formatDate effectiveDate}}</td>

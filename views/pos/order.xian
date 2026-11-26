@@ -10,7 +10,7 @@
 
         <div class="wf-page-head">
           <div>
-            <span class="wf-eyebrow">Phase 4 · POS order</span>
+            <span class="wf-eyebrow">Point of sale · Order</span>
             <h1 class="wf-page-title">{{order.orderNo}}</h1>
             <p class="wf-page-sub">
               {{titleCase order.orderType}}{{#if order.table}} · Table {{order.table.label}}{{/if}}

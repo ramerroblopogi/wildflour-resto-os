@@ -24,6 +24,12 @@ import {
   audit as adminAudit,
 } from "../controllers/adminController.js";
 import {
+  index as importIndex,
+  preview as importPreview,
+  apply as importApply,
+  rejects as importRejects,
+} from "../controllers/importController.js";
+import {
   index as inventoryIndex,
   itemNew as inventoryItemNew,
   itemCreate as inventoryItemCreate,
@@ -589,6 +595,32 @@ router.get(
 );
 
 // ── Administration (server-side permission checks) ────────────────────────────
+// Business-data import: Admin only, on every route and every action.
+router.get(
+  "/admin/imports",
+  requireAuth,
+  requirePermission("admin", "view"),
+  asyncHandler(importIndex)
+);
+router.post(
+  "/admin/imports/preview",
+  requireAuth,
+  requirePermission("admin", "update"),
+  asyncHandler(importPreview)
+);
+router.get(
+  "/admin/imports/:batchId/rejects.csv",
+  requireAuth,
+  requirePermission("admin", "update"),
+  asyncHandler(importRejects)
+);
+router.post(
+  "/admin/imports/:batchId/apply",
+  requireAuth,
+  requirePermission("admin", "update"),
+  asyncHandler(importApply)
+);
+
 router.get(
   "/admin/system",
   requireAuth,

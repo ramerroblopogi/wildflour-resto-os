@@ -11,7 +11,7 @@
 
         <div class="wf-page-head">
           <div>
-            <span class="wf-eyebrow">Phase 3 · Scheduling</span>
+            <span class="wf-eyebrow">Scheduling</span>
             <h1 class="wf-page-title">Shifts</h1>
             <p class="wf-page-sub">{{filters.from}} → {{filters.to}} · overlaps are rejected by the server</p>
           </div>

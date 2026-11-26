@@ -1,15 +1,31 @@
 {{> head}}
 <body class="wf-auth-body">
-  <main class="wf-auth">
-    <div class="wf-auth-inner">
-      <div class="wf-auth-brand">
+  <main class="wf-auth-split">
+    <section class="wf-auth-aside" aria-label="About Wildflour Resto OS">
+      <div class="wf-auth-brand wf-auth-brand-left">
         <span class="wf-brand-mark">WILDFLOUR</span>
         <span class="wf-brand-sub">Resto OS</span>
       </div>
 
+      <h2 class="wf-auth-aside-title">Restaurant operations, end to end.</h2>
+      <p class="wf-auth-aside-copy">
+        Reservations, people, point of sale, inventory and reporting on one secure
+        platform{{#if brand}} for {{brand.restaurantName}}, {{brand.branch}}{{/if}}.
+      </p>
+
+      <ul class="wf-auth-points">
+        <li>Role-based access across five operational teams</li>
+        <li>Sales and stock posted through one transaction ledger</li>
+        <li>Every change recorded in the audit trail</li>
+      </ul>
+
+      <p class="wf-auth-aside-foot">{{currentYear}} · Internal staff access</p>
+    </section>
+
+    <section class="wf-auth-panel">
       <div class="wf-auth-card">
         <h1 class="wf-auth-title">Sign in</h1>
-        <p class="wf-auth-sub">Restaurant operations · BGC, Taguig</p>
+        <p class="wf-auth-sub">Use your Wildflour staff account.</p>
 
         {{> flash}}
         {{#if error}}
@@ -30,8 +46,12 @@
 
           <div class="wf-field">
             <label for="password">Password</label>
-            <input class="wf-input" id="password" name="password" type="password"
-                   autocomplete="current-password" required>
+            <div class="wf-input-group">
+              <input class="wf-input" id="password" name="password" type="password"
+                     autocomplete="current-password" required>
+              <button class="wf-input-toggle" type="button"
+                      data-password-toggle="password" aria-pressed="false">Show</button>
+            </div>
           </div>
 
           <button class="wf-btn wf-btn-primary wf-btn-block" type="submit">Sign in</button>
@@ -47,6 +67,6 @@
           and role. Failed attempts are rate-limited and audited.
         </p>
       </div>
-    </div>
+    </section>
   </main>
 {{> footer}}

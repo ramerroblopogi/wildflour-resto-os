@@ -69,7 +69,7 @@
                 <tbody>
                   {{#each rows}}
                     <tr>
-                      <td>{{formatDateTime createdAt}}</td>
+                      <td>{{formatDateTime created_at}}</td>
                       <td><span class="wf-badge {{#if (eq type "receive")}}wf-badge-sage{{else}}{{#if (eq type "sale")}}wf-badge-info{{else}}{{#if (eq type "restore")}}wf-badge-sage{{else}}wf-badge-neutral{{/if}}{{/if}}{{/if}}">{{titleCase type}}</span></td>
                       <td><a href="/inventory/items/{{item.id}}">{{item.name}}</a><div class="wf-muted wf-small"><code>{{item.sku}}</code></div></td>
                       <td class="wf-num">{{#if (gt quantityDelta 0)}}+{{/if}}{{quantityDelta}} {{item.unit}}</td>

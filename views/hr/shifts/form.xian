@@ -11,7 +11,7 @@
 
         <div class="wf-page-head">
           <div>
-            <span class="wf-eyebrow">Phase 3 · Scheduling</span>
+            <span class="wf-eyebrow">Scheduling</span>
             <h1 class="wf-page-title">{{#if (eq mode "edit")}}Edit shift{{else}}Schedule a shift{{/if}}</h1>
             <p class="wf-page-sub">Times use {{policy.timezone}}. End time must be after the start time.</p>
           </div>

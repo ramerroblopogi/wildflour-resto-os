@@ -10,7 +10,7 @@
 
         <div class="wf-page-head">
           <div>
-            <span class="wf-eyebrow">Phase 4 · Cash control</span>
+            <span class="wf-eyebrow">Cash control</span>
             <h1 class="wf-page-title">Cashier shifts</h1>
             <p class="wf-page-sub">Terminal {{terminal}} · one open shift per terminal · cash reconcilation on close</p>
           </div>

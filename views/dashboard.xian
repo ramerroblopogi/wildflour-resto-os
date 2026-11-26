@@ -31,7 +31,7 @@
               <article class="wf-kpi">
                 <div class="wf-kpi-label">Sales today</div>
                 <div class="wf-kpi-value">{{formatMoney admin.salesToday}}</div>
-                <div class="wf-kpi-note">{{admin.paidOrdersToday}} paid order(s)</div>
+                <div class="wf-kpi-note">{{#if admin.paidOrdersToday}}{{admin.paidOrdersToday}} paid order(s){{else}}No paid order yet today{{/if}}</div>
               </article>
               <article class="wf-kpi">
                 <div class="wf-kpi-label">Reservations today</div>
@@ -124,7 +124,7 @@
                 <div class="wf-kpi-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
                   <article class="wf-kpi"><div class="wf-kpi-label">Sales today</div><div class="wf-kpi-value">{{formatMoney pos.salesToday}}</div></article>
                   <article class="wf-kpi"><div class="wf-kpi-label">Open orders</div><div class="wf-kpi-value">{{pos.openOrders}}</div></article>
-                  <article class="wf-kpi"><div class="wf-kpi-label">Paid orders</div><div class="wf-kpi-value">{{pos.paidOrdersToday}}</div></article>
+                  <article class="wf-kpi"><div class="wf-kpi-label">Paid orders</div><div class="wf-kpi-value">{{pos.paidOrdersToday}}</div><div class="wf-kpi-note">each with a printable receipt</div></article>
                   <article class="wf-kpi"><div class="wf-kpi-label">Shift</div><div class="wf-kpi-value" style="font-size:20px">{{#if pos.shift}}Open{{else}}Closed{{/if}}</div><div class="wf-kpi-note">{{#if pos.shift}}{{pos.shift.terminal}}{{else}}open a shift to sell{{/if}}</div></article>
                 </div>
               </section>
@@ -143,6 +143,7 @@
                 <article class="wf-kpi"><div class="wf-kpi-label">Active items</div><div class="wf-kpi-value">{{inventory.totalItems}}</div></article>
                 <article class="wf-kpi"><div class="wf-kpi-label">Low stock</div><div class="wf-kpi-value {{#if (gt inventory.lowStock 0)}}is-warn{{/if}}">{{inventory.lowStock}}</div></article>
                 <article class="wf-kpi"><div class="wf-kpi-label">Out of stock</div><div class="wf-kpi-value">{{inventory.outOfStock}}</div></article>
+                <article class="wf-kpi"><div class="wf-kpi-label">Expiring soon</div><div class="wf-kpi-value {{#if (gt inventory.expiring 0)}}is-warn{{/if}}">{{inventory.expiring}}</div><div class="wf-kpi-note">within 7 days</div></article>
                 <article class="wf-kpi"><div class="wf-kpi-label">Stock value</div><div class="wf-kpi-value" style="font-size:20px">{{formatMoney inventory.stockValue}}</div></article>
               </div>
             </section>
@@ -183,7 +184,9 @@
             <div class="wf-kpi-grid">
               <article class="wf-kpi"><div class="wf-kpi-label">Bookings today</div><div class="wf-kpi-value">{{reservations.todayTotal}}</div></article>
               <article class="wf-kpi"><div class="wf-kpi-label">Pending confirmation</div><div class="wf-kpi-value">{{reservations.pending}}</div></article>
+              <article class="wf-kpi"><div class="wf-kpi-label">Confirmed</div><div class="wf-kpi-value">{{reservations.confirmed}}</div></article>
               <article class="wf-kpi"><div class="wf-kpi-label">Seated now</div><div class="wf-kpi-value">{{reservations.seated}}</div></article>
+              <article class="wf-kpi"><div class="wf-kpi-label">Completed</div><div class="wf-kpi-value">{{reservations.completed}}</div></article>
               <article class="wf-kpi"><div class="wf-kpi-label">Tables available</div><div class="wf-kpi-value">{{reservations.availableTables}}</div><div class="wf-kpi-note">of {{reservations.totalTables}} active tables</div></article>
             </div>
           </section>
@@ -193,7 +196,7 @@
           <div class="wf-card-head">
             <div>
               <h2 class="wf-card-title">Recent activity</h2>
-              <p class="wf-card-sub">{{#if allowed.admin}}All audit entries{{else}}Your audit entries{{/if}}</p>
+              <p class="wf-card-sub">{{#if allowed.admin}}{{admin.auditCount}} audit entries recorded{{else}}Your audit entries{{/if}}</p>
             </div>
             {{#if (can "admin" "view")}}<a class="wf-btn wf-btn-sm wf-btn-ghost" href="/admin/audit">Open audit log</a>{{/if}}
           </div>
@@ -210,7 +213,7 @@
                       {{#if this.user}} · {{this.user.name}}{{/if}}
                     </div>
                   </div>
-                  <span class="wf-activity-time">{{formatDateTime this.createdAt}}</span>
+                  <span class="wf-activity-time">{{formatDateTime this.created_at}}</span>
                 </div>
               {{/each}}
             </div>

@@ -1,0 +1,160 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Administration</span>
+            <h1 class="wf-page-title">Business data import</h1>
+            <p class="wf-page-sub">
+              Authorised Wildflour business data only. Every row must name its source and verifier,
+              and nothing is written until the whole file validates.
+            </p>
+          </div>
+          <div class="wf-actions">
+            <a class="wf-btn wf-btn-ghost" href="/admin/audit">Audit log</a>
+          </div>
+        </div>
+
+        <div class="wf-alert wf-alert-warn" role="status" style="margin-bottom:20px">
+          <span aria-hidden="true">!</span>
+          <span>
+            Dry run is the default: it validates and reports the exact counts, then rolls back.
+            Applying writes real business records and is recorded in the audit log with the file's
+            SHA-256. Sample data, templates examples (<code>EXAMPLE_*</code>) and unverified rows are
+            always rejected.
+          </span>
+        </div>
+
+        <section class="wf-card" style="margin-bottom:20px">
+          <div class="wf-card-head">
+            <div>
+              <h2 class="wf-card-title">1. Choose a template</h2>
+              <p class="wf-card-sub">
+                Reference branch: <strong>{{branchInfo.branch_name}}</strong> ·
+                {{branchInfo.branch_address}}
+              </p>
+            </div>
+          </div>
+
+          <form method="POST" action="/admin/imports/preview" enctype="application/x-www-form-urlencoded">
+            <input type="hidden" name="_csrf" value="{{csrfToken}}">
+            <div class="wf-pos-filter-row">
+              <div class="wf-field">
+                <label for="import-template">Template</label>
+                <select class="wf-select" id="import-template" name="template" required>
+                  <option value="">Select a dataset</option>
+                  {{#each templates}}
+                    {{#if enabled}}
+                      <option value="{{key}}" {{#if (eq key ../selectedTemplate)}}selected{{/if}}>{{label}}</option>
+                    {{/if}}
+                  {{/each}}
+                </select>
+              </div>
+              <div class="wf-field" style="flex:1 1 320px">
+                <label for="import-file">CSV file</label>
+                <input class="wf-input" id="import-file" type="file" accept=".csv,text/csv" data-csv-file="import-csv" data-csv-name="import-filename">
+                <input type="hidden" id="import-filename" name="filename" value="">
+              </div>
+            </div>
+
+            <div class="wf-field" style="margin-top:14px">
+              <label for="import-csv">Or paste the CSV contents</label>
+              <textarea class="wf-input" id="import-csv" name="csv" rows="8" spellcheck="false"
+                        placeholder="sku,name,category_name,price,..." style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px"></textarea>
+              <p class="wf-muted wf-small">
+                UTF-8, one header row, comma separated, no formulas. Limits:
+                {{maxRows}} rows and {{maxBytes}} bytes. The header must match the template exactly.
+              </p>
+            </div>
+
+            <div class="wf-form-actions">
+              <button class="wf-btn wf-btn-primary" type="submit">Validate file</button>
+              <a class="wf-btn wf-btn-ghost" href="/admin/system">System health</a>
+            </div>
+          </form>
+        </section>
+
+        <section class="wf-card" style="margin-bottom:20px">
+          <div class="wf-card-head">
+            <div>
+              <h2 class="wf-card-title">Template readiness</h2>
+              <p class="wf-card-sub">A template that needs an unapplied migration reports exactly what is missing.</p>
+            </div>
+          </div>
+          <div class="wf-table-wrap">
+            <table class="wf-table">
+              <thead>
+                <tr><th>Dataset</th><th>Table</th><th>Columns</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                {{#each templates}}
+                  <tr>
+                    <td>
+                      <strong>{{label}}</strong>
+                      <div class="wf-muted wf-small">{{description}}</div>
+                    </td>
+                    <td class="wf-small">{{#if table}}<code>{{table}}</code>{{else}}<span class="wf-muted">—</span>{{/if}}</td>
+                    <td class="wf-small">{{columnCount}} ({{requiredCount}} required)</td>
+                    <td class="wf-small">
+                      {{#if readiness.ready}}
+                        <span class="wf-badge wf-badge-sage">Ready</span>
+                      {{else}}
+                        <span class="wf-badge wf-badge-amber">Blocked</span>
+                        <ul style="margin:6px 0 0 16px;padding:0">
+                          {{#each readiness.missing}}<li>{{this}}</li>{{/each}}
+                        </ul>
+                      {{/if}}
+                    </td>
+                  </tr>
+                {{/each}}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="wf-card">
+          <div class="wf-card-head">
+            <div>
+              <h2 class="wf-card-title">Recent imports</h2>
+              <p class="wf-card-sub">Applied batches are permanent; dry runs roll back and leave no batch row.</p>
+            </div>
+          </div>
+          {{#if batches.length}}
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead>
+                  <tr><th>Batch</th><th>When</th><th>Dataset</th><th>Mode</th><th>Rows</th><th>Result</th><th>SHA-256</th></tr>
+                </thead>
+                <tbody>
+                  {{#each batches}}
+                    <tr>
+                      <td><code>#{{id}}</code></td>
+                      <td class="wf-small">{{formatDateTime created_at}}</td>
+                      <td class="wf-small">{{template}}</td>
+                      <td class="wf-small"><span class="wf-badge wf-badge-neutral">{{mode}}</span></td>
+                      <td class="wf-small">{{total_rows}}</td>
+                      <td class="wf-small">{{inserted}} new · {{updated}} updated · {{unchanged}} unchanged</td>
+                      <td class="wf-small"><code>{{sha256}}</code></td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+          {{else}}
+            <div class="wf-table-empty">No import has been applied yet.</div>
+          {{/if}}
+        </section>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

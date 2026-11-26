@@ -43,23 +43,33 @@ Render cannot host MySQL for free. Verified options:
 
 | Option | Price | Persistence | TLS | Backups | Remote access | Connections | Verdict |
 |---|---|---|---|---|---|---|---|
-| **Aiven for MySQL — Developer** | **$5/mo** | 8 GB disk, 1 CPU / 1 GB RAM, dedicated VM, **always on** | Encrypted in transit and at rest | Daily full backup to remote storage (disaster recovery; no PITR on this tier) | Public endpoint, no static IP, networking included | `max_connections` = **76** (75 × 1 GB + 1) | **Recommended: real MySQL 8** |
+| **Aiven for MySQL — Developer** | **$5/mo** | 8 GB disk, 1 CPU / 1 GB RAM, dedicated VM, **always on** | Encrypted in transit and at rest | Daily full backup to remote storage (disaster recovery; no PITR on this tier) | Public endpoint, no static IP, networking included | `max_connections` = **76** (75 × 1 GB + 1) | Real MySQL 8, but **paid — not approved** |
 | Aiven free MySQL | — | — | — | — | — | — | **Retired 6 Nov 2026**; remaining free services deleted 21 Dec 2026 |
-| TiDB Cloud Starter (MySQL-compatible) | $0 within 5 GiB row storage + 50M RU/mo; **new connections refused** when quota is hit | 5 GiB row storage | **TLS mandatory**, publicly trusted CA | Daily, **1-day retention** | Public endpoint | 400 concurrent | $0 fallback, but **not MySQL** — caveats below |
+| TiDB Cloud Starter (MySQL-compatible) | $0 within 5 GiB row storage + 50M RU/mo; **new connections refused** when quota is hit | 5 GiB row storage | **TLS mandatory**, publicly trusted CA | Daily, **1-day retention** | Public endpoint | 400 concurrent | **Selected (27 Nov 2026)** — not MySQL; audit in `docs/tidb-compatibility-audit.md` |
 | PlanetScale MySQL | From **$39/mo** (3-node Vitess, 10 GB) | HA cluster | Yes | Yes | Public | High | Over budget for this app |
 | MySQL container on Render | **$7/mo** instance + $0.25/GB disk | Render disk (paid plans only) | Self-managed | **None automatic** | Private unless exposed | Self-tuned | Single box, no backups, more ops work |
 | Existing Hostinger MySQL | Sunk cost | Hostinger-managed | Hostinger-managed | Hostinger-managed | Shared hosting usually blocks remote 3306 | Shared | **Do not use** — couples Render to production and may expose live data |
 
-**Recommendation:** Aiven MySQL Developer at $5/month. It is genuine managed
-MySQL 8, always on (no idle shutdown), reachable over TLS with daily backups,
-and 76 connections is ample for one Render instance (Sequelize pool max is 10).
+**Decision (27 November 2026): TiDB Cloud Starter, free tier — no paid database.**
+Aiven MySQL Developer ($5/mo) is genuine MySQL 8 but costs money, so it is no
+longer the plan.
 
-**TiDB Starter caveats** (only if $0 is mandatory): it is wire-compatible but
-not MySQL — no stored procedures/triggers and some DDL restrictions; this
-schema avoids those, but it has **not** been proven on TiDB. Individual
-connections can be dropped after 30 minutes (Sequelize's 10 s idle pool makes
-this unlikely), quota exhaustion blocks new connections, and 1-day backup
-retention is thin for financial records — pair it with `npm run db:backup`.
+TiDB Starter is wire-compatible with MySQL, not identical to it. Relevant
+differences: no stored procedures, functions, triggers or events; no
+`SKIP LOCKED`; **no gap locking**; foreign keys are only enforced from v6.6 and
+generally available in v8.5; views are not updatable; connections can be
+dropped after 30 minutes and a transaction can run at most 30 minutes; quota
+exhaustion **refuses new connections** until the monthly reset; backups keep
+1 day.
+
+The application's SQL avoids every unsupported construct, and no code change is
+known to be required — but compatibility is **not yet proven**. The executable
+audit (`npm run db:tidb:check`) and the 173-test suite have not run against a
+real TiDB instance. See `docs/tidb-compatibility-audit.md` for the item-by-item
+status, the one pre-existing payment-path defect it already found, and the exact
+commands that finish the audit.
+
+**Do not deploy before that audit passes.**
 
 **No paid service was purchased or activated.** Choose a database before the
 first deploy, otherwise the service cannot boot.
@@ -103,15 +113,19 @@ Pushing a commit to `main` triggers a redeploy (Render's default auto-deploy).
 2. **New → Blueprint**, select the `wildflour-resto-os` repository, branch
    `main`. Render reads `render.yaml`.
 3. Fill the prompted values (they are stored encrypted and never shown in logs):
-   - `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` — from the MySQL provider.
-   - `DB_SSL_CA` — provider CA PEM (optional if publicly trusted).
+   - `DB_HOST`, `DB_USER`, `DB_PASSWORD` — from the TiDB cluster's **Connect**
+     dialog. `DB_PORT` (4000) and `DB_NAME` (`wildflour_staging`) are already
+     set in `render.yaml`.
+   - `DB_SSL_CA` — provider CA PEM (optional: TiDB's CA is publicly trusted, so
+     leave it empty and keep `DB_SSL=true`).
    - `ADMIN_EMAIL` — the real administrator address.
    - `ADMIN_PASSWORD` — a strong unique password (leave empty only if you accept
      the seeder printing a generated password once in the service log).
 4. Apply the Blueprint and watch the deploy log.
 
-`SESSION_SECRET` is generated by Render, `NODE_ENV=production` and
-`NODE_VERSION=22.23.5` are set by the Blueprint.
+`SESSION_SECRET` is generated by Render; `NODE_ENV=production`,
+`NODE_VERSION=22.23.5`, `DB_SSL=true`, `DB_SSL_VERIFY=true`, `DB_PORT=4000` and
+`DB_NAME=wildflour_staging` are set by the Blueprint.
 
 ### What the start command does on every boot
 
@@ -119,7 +133,7 @@ Pushing a commit to `main` triggers a redeploy (Render's default auto-deploy).
    - On a **completely empty** database it loads `database/schema/baseline.sql`
      (the 27-table baseline that migration `001` only verifies). A database with
      some but not all core tables is refused rather than guessed at.
-   - Applies only pending migrations (`001`–`007`); already applied files are
+   - Applies only pending migrations (`001`–`013`); already applied files are
      skipped through `schema_migrations`. Nothing is reset or dropped.
    - Seeds the five roles, the 22 permission rows and the first administrator
      **only if they are missing**; an existing password or permission matrix is
@@ -173,7 +187,7 @@ Then, in a browser:
 - Confirm `/reports/export.csv` downloads and a receipt page renders.
 - Confirm a paid recipe-mapped order deducts stock exactly once and a refund
   restores it once; a paid reservation-linked order completes the booking.
-- Confirm `npm run db:status` equivalent via `/admin/system` shows 7 applied,
+-   Confirm `npm run db:status` equivalent via `/admin/system` shows 13 applied,
   0 pending migrations.
 
 Use a disposable record set for these checks; do not create fake financial
@@ -203,7 +217,7 @@ credentials or records.
   into `backups/`). Because the filesystem is ephemeral, download the dump
   immediately — do not rely on it surviving a restart.
 - **Rollback:** redeploy the previous commit (Render keeps the last two deploys
-  on Free). Schema changes `001`–`007` are additive; restoring the database
+  on Free). Schema changes `001`–`013` are additive; restoring the database
   backup is the safe rollback for migration `007`.
 - **Restart:** Render dashboard → Manual Deploy → Restart; sessions survive
   because they live in MySQL.

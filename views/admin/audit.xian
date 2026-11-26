@@ -53,7 +53,7 @@
                 <tbody>
                   {{#each entries}}
                     <tr>
-                      <td>{{formatDateTime createdAt}}</td>
+                      <td>{{formatDateTime created_at}}</td>
                       <td>{{#if user}}{{user.name}}<div class="wf-muted wf-small">{{user.email}}</div>{{else}}<span class="wf-muted">System</span>{{/if}}</td>
                       <td><span class="wf-badge wf-badge-neutral">{{titleCase module}}</span></td>
                       <td><code>{{action}}</code></td>

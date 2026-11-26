@@ -89,7 +89,7 @@ export const config = {
     systemName: "Resto OS",
     branch: "BGC, Taguig",
     disclaimer:
-      "Academic project — not affiliated with or endorsed by Wildflour Hospitality Group.",
+      "Wildflour Resto OS — internal restaurant operations platform. Not affiliated with or endorsed by Wildflour Hospitality Group.",
   },
 };
 

@@ -20,6 +20,35 @@ export const Recipe = sequelize.define(
       allowNull: false,
     },
     quantity: { type: DataTypes.DECIMAL(12, 3), allowNull: false },
+    // Yield and waste are recorded but NOT applied: POS deduction still reads
+    // `quantity` exactly as before (migration 012).
+    yieldPortions: {
+      type: DataTypes.DECIMAL(12, 3),
+      field: "yield_portions",
+      allowNull: true,
+    },
+    yieldUnit: { type: DataTypes.STRING(20), field: "yield_unit", allowNull: true },
+    wastePct: { type: DataTypes.DECIMAL(5, 2), field: "waste_pct", allowNull: true },
+    approvedBy: { type: DataTypes.STRING(120), field: "approved_by", allowNull: true },
+    // Provenance (migration 008).
+    sourceUrl: { type: DataTypes.STRING(255), field: "source_url", allowNull: true },
+    sourceClassification: {
+      type: DataTypes.STRING(30),
+      field: "source_classification",
+      allowNull: true,
+    },
+    sourceDocumentRef: {
+      type: DataTypes.STRING(255),
+      field: "source_document_ref",
+      allowNull: true,
+    },
+    verifiedBy: { type: DataTypes.STRING(120), field: "verified_by", allowNull: true },
+    dateRecorded: { type: DataTypes.DATEONLY, field: "date_recorded", allowNull: true },
+    verificationStatus: {
+      type: DataTypes.STRING(30),
+      field: "verification_status",
+      allowNull: true,
+    },
   },
   {
     tableName: "recipes",

@@ -28,7 +28,7 @@
             <div class="wf-card-head">
               <div>
                 <h2 class="wf-card-title">Request</h2>
-                <p class="wf-card-sub">Filed {{formatDateTime record.createdAt}}</p>
+                <p class="wf-card-sub">Filed {{formatDateTime record.created_at}}</p>
               </div>
               <span class="wf-badge {{#if (eq record.status "approved")}}wf-badge-sage{{else}}{{#if (eq record.status "pending")}}wf-badge-amber{{else}}wf-badge-neutral{{/if}}{{/if}}">
                 {{titleCase record.status}}

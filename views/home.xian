@@ -7,13 +7,13 @@
         <span class="wf-brand-sub">Resto OS</span>
       </div>
 
-      <span class="wf-badge wf-badge-neutral">Restaurant management · P1 foundation</span>
+      <span class="wf-badge wf-badge-neutral">Restaurant operations platform</span>
 
       <h1>Service, stock and people — in one place.</h1>
       <p>
-        A restaurant operations platform for Wildflour Café + Bakery, BGC.
-        Reservations, HR, point of sale, inventory and reporting will share one
-        secure database, one team of accounts and one audit trail.
+        One operations platform for Wildflour Café + Bakery, BGC. Reservations, people,
+        point of sale, inventory and reporting share one secure database, one team of
+        accounts and one complete audit trail.
       </p>
 
       <div class="wf-landing-actions">
@@ -22,8 +22,8 @@
       </div>
 
       <p class="wf-landing-foot">
-        Phase 1 delivers authentication, roles, CSRF protection, audit logging and this
-        interface shell. Operational modules follow in phases P2–P6.
+        Accounts are issued by an administrator. Every module enforces role permissions
+        on the server.
       </p>
     </div>
   </main>

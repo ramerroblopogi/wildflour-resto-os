@@ -8,7 +8,7 @@
   </div>
 
   <div class="wf-topbar-right">
-    <span class="wf-env-chip">5 roles · Live</span>
+    {{#if brand}}<span class="wf-env-chip">{{brand.branch}}</span>{{/if}}
 
     {{#if currentUser}}
       <div class="wf-user">

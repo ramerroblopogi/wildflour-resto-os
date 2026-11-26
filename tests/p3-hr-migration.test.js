@@ -39,6 +39,12 @@ test("the ledger records every applied migration exactly once", async () => {
     "005-pos.js",
     "006-inventory-core.js",
     "007-role-consolidation.js",
+    "008-import-provenance.js",
+    "009-branches.js",
+    "010-menu-item-prices.js",
+    "011-opening-stock.js",
+    "012-recipe-yield.js",
+    "013-import-batches.js",
   ]);
   for (const row of rows) {
     expect(Number(row.total)).toBe(1);

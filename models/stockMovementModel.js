@@ -13,6 +13,8 @@ import { sequelize } from "./db.js";
  *   sale       POS payment consumption (reference_type = 'pos_order')
  *   restore    refund reversal of a sale (reference_type = 'pos_order_refund')
  *   count      physical count posting
+ *   opening    opening balance from an authorised physical count
+ *              (reference_type = 'opening_stock'; importer only)
  */
 export const StockMovement = sequelize.define(
   "StockMovement",
@@ -31,7 +33,8 @@ export const StockMovement = sequelize.define(
         "waste",
         "sale",
         "restore",
-        "count"
+        "count",
+        "opening"
       ),
       allowNull: false,
     },

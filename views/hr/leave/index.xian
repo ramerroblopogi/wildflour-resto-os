@@ -11,7 +11,7 @@
 
         <div class="wf-page-head">
           <div>
-            <span class="wf-eyebrow">Phase 3 · Leave</span>
+            <span class="wf-eyebrow">Leave management</span>
             <h1 class="wf-page-title">Leave requests</h1>
             <p class="wf-page-sub">{{total}} request(s) · {{pendingCount}} awaiting review</p>
           </div>

@@ -11,15 +11,17 @@
 
         <div class="wf-page-head">
           <div>
-            <span class="wf-eyebrow">Phase 3 · Time</span>
+            <span class="wf-eyebrow">Time & attendance</span>
             <h1 class="wf-page-title">Attendance</h1>
             <p class="wf-page-sub">
               {{filters.from}} → {{filters.to}} · late and undertime are computed against the scheduled shift
             </p>
           </div>
-          <div class="wf-actions">
-            <a class="wf-btn wf-btn-secondary" href="/hr/me">My clock</a>
-          </div>
+          {{#if currentUser.employeeId}}
+            <div class="wf-actions">
+              <a class="wf-btn wf-btn-secondary" href="/hr/me">My clock</a>
+            </div>
+          {{/if}}
         </div>
 
         <section class="wf-card" style="margin-bottom:20px">
@@ -201,7 +203,7 @@
             {{/if}}
           {{else}}
             <div class="wf-table-empty">
-              No attendance rows in this range. Employees clock in from <a href="/hr/me">My HR</a>.
+              No attendance rows in this range.{{#if currentUser.employeeId}} Employees clock in from <a href="/hr/me">My HR</a>.{{/if}}
             </div>
           {{/if}}
         </section>

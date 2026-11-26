@@ -11,7 +11,7 @@
 
         <div class="wf-page-head">
           <div>
-            <span class="wf-eyebrow">Phase 3 · People</span>
+            <span class="wf-eyebrow">Human resources</span>
             <h1 class="wf-page-title">Employees</h1>
             <p class="wf-page-sub">{{total}} record(s) · contact details are limited to HR staff and the employee</p>
           </div>

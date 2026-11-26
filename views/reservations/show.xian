@@ -10,7 +10,7 @@
 
         <div class="wf-page-head">
           <div>
-            <span class="wf-eyebrow">Phase 2 · Reservations</span>
+            <span class="wf-eyebrow">Front of house</span>
             <h1 class="wf-page-title">{{reservation.code}}</h1>
           </div>
           <div class="wf-actions">

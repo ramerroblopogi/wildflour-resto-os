@@ -138,7 +138,7 @@
                 <tbody>
                   {{#each movements}}
                     <tr>
-                      <td>{{formatDateTime createdAt}}</td>
+                      <td>{{formatDateTime created_at}}</td>
                       <td><span class="wf-badge {{#if (eq type "sale")}}wf-badge-info{{else}}{{#if (eq type "restore")}}wf-badge-sage{{else}}{{#if (eq type "receive")}}wf-badge-sage{{else}}wf-badge-neutral{{/if}}{{/if}}{{/if}}">{{titleCase type}}</span></td>
                       <td class="wf-num">{{#if (gt quantityDelta 0)}}+{{/if}}{{quantityDelta}}</td>
                       <td class="wf-num">{{balanceAfter}}</td>

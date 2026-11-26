@@ -34,12 +34,13 @@ services:
       # External managed MySQL endpoint (never the development database).
       - key: DB_HOST
         sync: false
-      # Managed MySQL assigns its own port (Aiven, TiDB and most providers do
-      # not use 3306), so this must be entered rather than assumed.
+      # TiDB Cloud Starter assigns its own port (4000, never 3306). Change this
+      # in the dashboard only if the cluster's Connect dialog shows another.
       - key: DB_PORT
-        sync: false
+        value: "4000"
+      # The database that must exist inside the cluster before the first boot.
       - key: DB_NAME
-        sync: false
+        value: wildflour_staging
       - key: DB_USER
         sync: false
       - key: DB_PASSWORD

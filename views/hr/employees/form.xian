@@ -11,7 +11,7 @@
 
         <div class="wf-page-head">
           <div>
-            <span class="wf-eyebrow">Phase 3 · People</span>
+            <span class="wf-eyebrow">Human resources</span>
             <h1 class="wf-page-title">{{#if (eq mode "edit")}}Edit employee{{else}}New employee{{/if}}</h1>
             <p class="wf-page-sub">
               Collect only what HR needs. Contact and emergency details are visible to HR staff and the employee.

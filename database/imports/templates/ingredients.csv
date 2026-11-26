@@ -1,0 +1,3 @@
+ingredient_code,name,inventory_sku,base_unit,purchase_unit,conversion_factor,allergens,shelf_life_days,storage_area,source_url,source_classification,source_document_ref,verified_by,date_recorded,verification_status,notes
+EXAMPLE-ING-0001,EXAMPLE ONLY Bread flour,EXAMPLE-INV-0001,kg,sack,25.000,Gluten,180,Dry store,,VERIFIED_INTERNAL,EXAMPLE-DOC-REF,EXAMPLE - not a real verifier,2026-11-27,EXAMPLE_ONLY,EXAMPLE ROW - conversion_factor means one purchase_unit equals 25.000 base_unit
+EXAMPLE-ING-0002,EXAMPLE ONLY Fresh milk,EXAMPLE-INV-0002,l,case,12.000,Milk,7,Chiller,,VERIFIED_INTERNAL,EXAMPLE-DOC-REF,EXAMPLE - not a real verifier,2026-11-27,EXAMPLE_ONLY,EXAMPLE ROW - the application stores only the base unit on inventory_items

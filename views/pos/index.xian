@@ -10,7 +10,7 @@
 
         <div class="wf-page-head">
           <div>
-            <span class="wf-eyebrow">Phase 4 · Point of sale</span>
+            <span class="wf-eyebrow">Point of sale</span>
             <h1 class="wf-page-title">POS dashboard</h1>
             <p class="wf-page-sub">
               Terminal {{posSettings.terminalId}} · {{menuCount}} available menu item(s) · VAT-inclusive prices at {{posSettings.taxRate}}%
@@ -104,7 +104,7 @@
                 {{else}}
                   <div class="wf-alert wf-alert-warn">
                     <span aria-hidden="true">!</span>
-                    <span>Your account has no linked employee record, so you cannot open a cashier shift. Managers and administrators can still approve discounts, voids and refunds.</span>
+                    <span>Your account has no linked employee record, so you cannot open a cashier shift. Accounts with approval permission can still approve discounts, voids and refunds.</span>
                   </div>
                 {{/if}}
               {{/if}}

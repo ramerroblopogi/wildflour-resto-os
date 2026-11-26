@@ -11,7 +11,7 @@
 
         <div class="wf-page-head">
           <div>
-            <span class="wf-eyebrow">Phase 3 · Scheduling</span>
+            <span class="wf-eyebrow">Scheduling</span>
             <h1 class="wf-page-title">Weekly schedule</h1>
             <p class="wf-page-sub">{{week.from}} → {{week.to}} · {{policy.timezone}}</p>
           </div>

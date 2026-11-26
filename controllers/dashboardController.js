@@ -54,6 +54,7 @@ export const index = async (req, res) => {
   };
   const { start, end } = todayRange();
   const today = manilaDate();
+  const expiryWindow = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
   const [migrations, recentAudit, adminData, hrData, inventoryData, posData, reservationData] =
     await Promise.all([
@@ -83,6 +84,9 @@ export const index = async (req, res) => {
             PosOrder.count({ where: { discountStatus: "pending" } }),
             AuditLog.count(),
             User.count({ where: { employeeId: { [Op.ne]: null } } }),
+            InventoryItem.count({
+              where: { isActive: true, expiresAt: { [Op.ne]: null, [Op.lte]: expiryWindow } },
+            }),
           ])
         : null,
       allowed.hr
@@ -116,6 +120,8 @@ export const index = async (req, res) => {
             Reservation.count({ where: { reservationDate: today, status: "seated" } }),
             RestaurantTable.count({ where: { status: "available" } }),
             RestaurantTable.count({ where: { status: { [Op.ne]: "inactive" } } }),
+            Reservation.count({ where: { reservationDate: today, status: "confirmed" } }),
+            Reservation.count({ where: { reservationDate: today, status: "completed" } }),
           ])
         : null,
     ]);
@@ -134,6 +140,7 @@ export const index = async (req, res) => {
         auditCount: adminData[9],
         employeesWithAccounts: adminData[10],
         employeesWithoutAccounts: Math.max(0, adminData[3] - adminData[10]),
+        expiringItems: adminData[11],
       }
     : null;
 
@@ -163,6 +170,8 @@ export const index = async (req, res) => {
         seated: reservationData[2],
         availableTables: reservationData[3],
         totalTables: reservationData[4],
+        confirmed: reservationData[5],
+        completed: reservationData[6],
       }
     : null;
 

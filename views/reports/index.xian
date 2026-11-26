@@ -130,7 +130,7 @@
                   <thead><tr><th>When</th><th>Type</th><th>Item</th><th class="wf-num">Change</th><th class="wf-num">Balance</th></tr></thead>
                   <tbody>
                     {{#each inventory.movements}}
-                      <tr><td>{{formatDateTime createdAt}}</td><td>{{titleCase type}}</td><td>{{item.name}}</td><td class="wf-num">{{#if (gt quantityDelta 0)}}+{{/if}}{{quantityDelta}} {{item.unit}}</td><td class="wf-num">{{balanceAfter}}</td></tr>
+                      <tr><td>{{formatDateTime created_at}}</td><td>{{titleCase type}}</td><td>{{item.name}}</td><td class="wf-num">{{#if (gt quantityDelta 0)}}+{{/if}}{{quantityDelta}} {{item.unit}}</td><td class="wf-num">{{balanceAfter}}</td></tr>
                     {{/each}}
                   </tbody>
                 </table>
@@ -202,7 +202,7 @@
                 <div class="wf-activity-item">
                   <span class="wf-activity-dot" aria-hidden="true"></span>
                   <div style="flex:1"><div class="wf-strong">{{titleCase action}}</div><div class="wf-muted wf-small">{{description}}{{#if user}} · {{user.name}}{{/if}}</div></div>
-                  <span class="wf-activity-time">{{formatDateTime createdAt}}</span>
+                  <span class="wf-activity-time">{{formatDateTime created_at}}</span>
                 </div>
               {{/each}}
             </div>

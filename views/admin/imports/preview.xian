@@ -1,0 +1,190 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Administration · Import preview</span>
+            <h1 class="wf-page-title">{{template.label}}</h1>
+            <p class="wf-page-sub">
+              {{rowCount}} data row(s) parsed · batch <code>{{batchId}}</code>
+              {{#if filename}}· {{filename}}{{/if}}
+            </p>
+          </div>
+          <div class="wf-actions">
+            <a class="wf-btn wf-btn-ghost" href="/admin/imports">Start over</a>
+          </div>
+        </div>
+
+        <section class="wf-card" style="margin-bottom:20px">
+          <div class="wf-card-head">
+            <div>
+              <h2 class="wf-card-title">Validation summary</h2>
+              <p class="wf-card-sub">
+                SHA-256 of the uploaded bytes: <code>{{sha256}}</code>
+              </p>
+            </div>
+          </div>
+          <div class="wf-pos-filter-row">
+            <div class="wf-field"><label>Rows</label><div class="wf-small">{{counts.total}}</div></div>
+            <div class="wf-field"><label>New</label><div class="wf-small">{{counts.insert}}</div></div>
+            <div class="wf-field"><label>Update</label><div class="wf-small">{{counts.update}}</div></div>
+            <div class="wf-field"><label>Unchanged</label><div class="wf-small">{{counts.unchanged}}</div></div>
+            <div class="wf-field"><label>Already recorded</label><div class="wf-small">{{counts.duplicate}}</div></div>
+            <div class="wf-field"><label>Rejected</label><div class="wf-small">{{counts.rejected}}</div></div>
+            <div class="wf-field">
+              <label>Problems</label>
+              <div class="wf-small">
+                {{#if hasErrors}}
+                  <span class="wf-badge wf-badge-wine">{{errors.length}} error(s)</span>
+                {{else}}
+                  <span class="wf-badge wf-badge-sage">No blocking error</span>
+                {{/if}}
+                {{#if warnings.length}}
+                  <span class="wf-badge wf-badge-amber">{{warnings.length}} warning(s)</span>
+                {{/if}}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {{#if hasErrors}}
+          <section class="wf-card" style="margin-bottom:20px">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">Errors — nothing can be imported</h2>
+                <p class="wf-card-sub">
+                  A file is applied whole or not at all. Fix every row below and upload it again.
+                </p>
+              </div>
+              <div class="wf-actions">
+                <a class="wf-btn wf-btn-secondary" href="/admin/imports/{{batchId}}/rejects.csv">Download rejects CSV</a>
+              </div>
+            </div>
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead><tr><th>Row</th><th>Column</th><th>Code</th><th>Problem</th><th>Value</th></tr></thead>
+                <tbody>
+                  {{#each errors}}
+                    <tr>
+                      <td>{{rowNumber}}</td>
+                      <td class="wf-small">{{#if column}}<code>{{column}}</code>{{else}}—{{/if}}</td>
+                      <td class="wf-small"><code>{{code}}</code></td>
+                      <td class="wf-small">{{message}}</td>
+                      <td class="wf-small wf-muted">{{value}}</td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        {{/if}}
+
+        {{#if warnings.length}}
+          <section class="wf-card" style="margin-bottom:20px">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">Warnings — allowed, but review them</h2>
+                <p class="wf-card-sub">Warnings never block an import; they record what is missing.</p>
+              </div>
+            </div>
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead><tr><th>Row</th><th>Column</th><th>Notice</th></tr></thead>
+                <tbody>
+                  {{#each warnings}}
+                    <tr>
+                      <td>{{rowNumber}}</td>
+                      <td class="wf-small">{{#if column}}<code>{{column}}</code>{{else}}—{{/if}}</td>
+                      <td class="wf-small">{{message}}</td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        {{/if}}
+
+        {{#if previewRows.length}}
+          <section class="wf-card" style="margin-bottom:20px">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">First {{previewRows.length}} row(s)</h2>
+                <p class="wf-card-sub">
+                  {{#if hiddenRows}}{{hiddenRows}} more row(s) are included in the batch but not listed here.{{else}}Every row is listed.{{/if}}
+                </p>
+              </div>
+            </div>
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead><tr><th>Row</th><th>Outcome</th><th>Values</th></tr></thead>
+                <tbody>
+                  {{#each previewRows}}
+                    <tr>
+                      <td>{{number}}</td>
+                      <td class="wf-small">
+                        {{#if (eq status "insert")}}<span class="wf-badge wf-badge-sage">new</span>{{/if}}
+                        {{#if (eq status "update")}}<span class="wf-badge wf-badge-info">update</span>{{/if}}
+                        {{#if (eq status "unchanged")}}<span class="wf-badge wf-badge-neutral">unchanged</span>{{/if}}
+                        {{#if (eq status "duplicate")}}<span class="wf-badge wf-badge-amber">already recorded</span>{{/if}}
+                        {{#if (eq status "reject")}}<span class="wf-badge wf-badge-wine">rejected</span>{{/if}}
+                      </td>
+                      <td class="wf-small wf-muted">{{#each cells}}{{this}}{{#unless @last}} · {{/unless}}{{/each}}</td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        {{/if}}
+
+        <section class="wf-card">
+          <div class="wf-card-head">
+            <div>
+              <h2 class="wf-card-title">2. Run or apply</h2>
+              <p class="wf-card-sub">
+                Dry run repeats the whole write inside a transaction and always rolls back,
+                so the counts above are real. Applying commits them.
+              </p>
+            </div>
+          </div>
+
+          {{#if hasErrors}}
+            <div class="wf-table-empty">
+              This file cannot be applied while any row has an error. Upload a corrected copy.
+            </div>
+          {{else}}
+            <form method="POST" action="/admin/imports/{{batchId}}/apply">
+              <input type="hidden" name="_csrf" value="{{csrfToken}}">
+              <div class="wf-pos-filter-row">
+                <div class="wf-field">
+                  <label for="import-mode">Mode</label>
+                  <select class="wf-select" id="import-mode" name="mode">
+                    <option value="dry_run" selected>Dry run — roll back</option>
+                    <option value="apply">Apply — write to the database</option>
+                  </select>
+                </div>
+                <div class="wf-field">
+                  <label for="import-confirm">Type IMPORT to confirm an apply</label>
+                  <input class="wf-input" id="import-confirm" name="confirm" autocomplete="off" placeholder="IMPORT">
+                </div>
+              </div>
+              <div class="wf-form-actions">
+                <button class="wf-btn wf-btn-primary" type="submit">Run import</button>
+              </div>
+            </form>
+          {{/if}}
+        </section>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>
