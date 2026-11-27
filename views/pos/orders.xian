@@ -5,7 +5,7 @@
     <div class="wf-main">
       {{> topbar}}
 
-      <main class="wf-content">
+      <main class="wf-content" data-auto-refresh="30">
         {{> flash}}
 
         <div class="wf-page-head">

@@ -14,6 +14,7 @@ import {
 import { recordAudit } from "./auditService.js";
 import { getSettings, parseNumber } from "./settingsService.js";
 import { round2 } from "./pricingService.js";
+import { localDate } from "./hrTime.js";
 
 export const ITEM_UNITS = ["g", "kg", "ml", "l", "pc", "pack", "bottle", "slice"];
 export const MOVEMENT_TYPES = ["receive", "issue", "adjustment", "waste"];
@@ -556,6 +557,25 @@ export async function saveRecipe({ menuItemId, lines = [], user, req }) {
     }
   }
 
+  // Provenance for an in-app edit (migration 008 columns). A recipe typed into
+  // the app is a recorded internal entry, not a verified recipe card, so it is
+  // stamped NEEDS_VERIFICATION with the acting account named as the recorder.
+  // Without this, every save wiped the trail and the importer saw blank rows.
+  const actorName = String(user?.name || "System").slice(0, 120);
+  const actorEmail = String(user?.email || "unknown account").slice(0, 160);
+  const recordedOn = localDate();
+  const provenance = {
+    sourceUrl: null,
+    sourceClassification: "NEEDS_VERIFICATION",
+    sourceDocumentRef: `In-app recipe edit by ${actorName} <${actorEmail}> for ${
+      menuItem.sku || menuItem.name
+    }`.slice(0, 255),
+    verifiedBy: actorName,
+    dateRecorded: recordedOn,
+    verificationStatus: "NEEDS_VERIFICATION",
+    approvedBy: actorName,
+  };
+
   await sequelize.transaction(async (transaction) => {
     await Recipe.destroy({ where: { menuItemId }, transaction });
     if (ids.length) {
@@ -564,6 +584,7 @@ export async function saveRecipe({ menuItemId, lines = [], user, req }) {
           menuItemId,
           inventoryItemId,
           quantity: merged.get(inventoryItemId),
+          ...provenance,
         })),
         { transaction, validate: true }
       );

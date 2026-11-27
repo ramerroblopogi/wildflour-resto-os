@@ -320,6 +320,22 @@ export async function createReservation({
             tableId: inactive.id,
           });
         }
+        // Explicit selection enforces the same seating rule as auto-assignment:
+        // the chosen table(s) must seat the whole party. Without this a party of
+        // 15 could be booked onto a 2-seat table because only time overlap was
+        // checked (staging found one such booking).
+        const seats = lockedTables.reduce(
+          (sum, table) => sum + (Number(table.capacity) || 0),
+          0
+        );
+        if (seats < size) {
+          throw new ReservationConflictError(
+            `${lockedTables.map((table) => table.label).join(", ")} seat${
+              seats === 1 ? "s" : ""
+            } ${seats}, but this party is ${size}. Choose a table that fits or leave the table blank for automatic assignment.`,
+            { tableIds: requestedIds, partySize: size, capacity: seats }
+          );
+        }
       } else {
         // Auto-assignment: lock the whole candidate pool so two bookings
         // cannot be handed the same "smallest free table".

@@ -18,6 +18,8 @@ import {
 import { csrfFrom, login, createTestUser, uniqueEmail } from "./helpers.js";
 
 const RUN_DATE = "2027-05-20";
+// Kept apart from RUN_DATE so the single-reservation assertions below stay exact.
+const MULTI_TABLE_DATE = "2027-05-21";
 
 let hostAgent;
 let cashierAgent;
@@ -56,10 +58,8 @@ async function countOnDate() {
   return Number(rows[0].total);
 }
 
-async function cleanupDate() {
-  const rows = await raw("SELECT id FROM reservations WHERE reservation_date = ?", [
-    RUN_DATE,
-  ]);
+async function cleanupDate(date = RUN_DATE) {
+  const rows = await raw("SELECT id FROM reservations WHERE reservation_date = ?", [date]);
   const ids = rows.map((row) => row.id);
   if (ids.length) {
     const marks = ids.map(() => "?").join(",");
@@ -211,6 +211,77 @@ test("a second overlapping staff booking for the same table is refused, not dupl
     [RUN_DATE]
   );
   expect(duplicates).toHaveLength(0);
+});
+
+test("a hand-picked table smaller than the party is refused instead of booked", async () => {
+  const before = await countOnDate();
+  const { token } = await csrfFrom(hostAgent, "/reservations/new");
+
+  const response = await hostAgent
+    .post("/reservations")
+    .type("form")
+    .send({
+      guestName: "Too Many Guests",
+      guestEmail: uniqueEmail("capacity.guest"),
+      partySize: "9",
+      reservationDate: RUN_DATE,
+      reservationTime: "18:00",
+      tableIds: [String(table.id)],
+      _csrf: token,
+    });
+
+  expect(response.status).toBe(302);
+  expect(response.headers.location).toBe("/reservations/new");
+
+  const page = await hostAgent.get("/reservations/new");
+  expect(page.text).toMatch(/but this party is 9/i);
+
+  expect(await countOnDate()).toBe(before);
+});
+
+test("a party too large for one table is seated across two chosen tables", async () => {
+  const [secondTable] = await RestaurantTable.findOrCreate({
+    where: { label: "P2-WF-T2" },
+    defaults: {
+      label: "P2-WF-T2",
+      capacity: 4,
+      zone: "Workflow",
+      status: "available",
+    },
+  });
+  await cleanupDate(MULTI_TABLE_DATE);
+  const { token } = await csrfFrom(hostAgent, "/reservations/new");
+
+  const response = await hostAgent
+    .post("/reservations")
+    .type("form")
+    .send({
+      guestName: "Two Table Party",
+      guestEmail: uniqueEmail("two.table.guest"),
+      partySize: "8",
+      reservationDate: MULTI_TABLE_DATE,
+      reservationTime: "19:00",
+      tableIds: [String(table.id), String(secondTable.id)],
+      _csrf: token,
+    });
+
+  expect(response.status).toBe(302);
+  expect(response.headers.location).toBe("/reservations");
+
+  const rows = await raw(
+    "SELECT id FROM reservations WHERE reservation_date = ? AND guest_name = ?",
+    [MULTI_TABLE_DATE, "Two Table Party"]
+  );
+  expect(rows).toHaveLength(1);
+
+  const links = await raw(
+    "SELECT table_id FROM reservation_tables WHERE reservation_id = ?",
+    [rows[0].id]
+  );
+  expect(links).toHaveLength(2);
+  expect(await countOnDate()).toBe(1);
+
+  await cleanupDate(MULTI_TABLE_DATE);
 });
 
 test("POST /reservations without a CSRF token is rejected", async () => {

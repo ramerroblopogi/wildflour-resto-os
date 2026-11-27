@@ -48,6 +48,45 @@
     if (event.key === "Escape") closeSidebar();
   });
 
+  // Live queues (POS order list, reservation calendar) mark their container
+  // with data-auto-refresh="<seconds>". The page re-renders itself so the
+  // server-rendered rows stay the single source of truth; it never does so
+  // while the tab is hidden or a form control has focus.
+  var liveRegion = document.querySelector("[data-auto-refresh]");
+
+  if (liveRegion) {
+    var seconds = Number(liveRegion.getAttribute("data-auto-refresh"));
+    // Filters live in the query string, so a reload keeps them; the scroll
+    // position is the only thing a refresh would otherwise lose. Remember it
+    // per URL so the queue does not jump to the top every 30 seconds.
+    var scrollKey = "wf:scroll:" + window.location.pathname + window.location.search;
+
+    try {
+      var savedScroll = window.sessionStorage.getItem(scrollKey);
+      if (savedScroll !== null) window.scrollTo(0, Number(savedScroll) || 0);
+    } catch (error) {
+      /* storage blocked: the page just opens at the top */
+    }
+
+    window.addEventListener("pagehide", function () {
+      try {
+        window.sessionStorage.setItem(scrollKey, String(window.scrollY || 0));
+      } catch (error) {
+        /* storage blocked: nothing to remember */
+      }
+    });
+
+    if (isFinite(seconds) && seconds >= 5) {
+      window.setInterval(function () {
+        if (document.hidden) return;
+        var active = document.activeElement;
+        var tag = active && active.tagName ? active.tagName : "";
+        if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+        window.location.reload();
+      }, seconds * 1000);
+    }
+  }
+
   // Password visibility: works without JS (the field stays masked).
   var toggles = document.querySelectorAll("[data-password-toggle]");
 
