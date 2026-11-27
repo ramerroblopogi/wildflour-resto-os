@@ -345,6 +345,25 @@ test("a menu item without a recipe is flagged but still paid", async () => {
   ).toBe(0);
 });
 
+test("saving a recipe records who entered it and asks for verification", async () => {
+  await saveRecipe({
+    menuItemId: menuItem.id,
+    lines: [{ inventoryItemId: item.id, quantity: 3 }],
+    user: admin.user,
+  });
+
+  const lines = await Recipe.findAll({ where: { menuItemId: menuItem.id } });
+  expect(lines).toHaveLength(1);
+  const [line] = lines;
+  expect(Number(line.quantity)).toBe(3);
+  expect(line.verifiedBy).toBe(admin.user.name);
+  expect(line.approvedBy).toBe(admin.user.name);
+  expect(line.verificationStatus).toBe("NEEDS_VERIFICATION");
+  expect(line.sourceClassification).toBe("NEEDS_VERIFICATION");
+  expect(line.dateRecorded).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(line.sourceDocumentRef).toContain(admin.user.email);
+});
+
 test("inventory summary reports low stock and missing recipes from live rows", async () => {
   const summary = await inventorySummary();
   expect(summary.totalItems).toBeGreaterThanOrEqual(2);
