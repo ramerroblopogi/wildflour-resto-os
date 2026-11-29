@@ -1,4 +1,5 @@
 import hbs from "hbs";
+import Handlebars from "handlebars";
 
 const moneyFormatter = new Intl.NumberFormat("en-PH", {
   style: "currency",
@@ -70,6 +71,37 @@ export function registerHandlebarsHelpers() {
       .slice(0, 2)
       .map((part) => part.charAt(0).toUpperCase())
       .join("");
+  });
+
+  /**
+   * Sortable table header. Usage: {{sortLink "net" "Net pay" "wf-num"}}
+   * The link markup comes from services/sorting.js, so query values never
+   * reach SQL: only whitelisted keys are ever emitted.
+   */
+  hbs.registerHelper("sortLink", (field, label, klass, options) => {
+    if (klass && typeof klass === "object") {
+      options = klass;
+      klass = "";
+    }
+    const state = options?.data?.root?.sort;
+    const text = Handlebars.escapeExpression(String(label ?? ""));
+    const href = state?.hrefs?.[field];
+    if (!href) {
+      return new Handlebars.SafeString(
+        `<th${klass ? ` class="${Handlebars.escapeExpression(klass)}"` : ""}>${text}</th>`
+      );
+    }
+    const active = state.key === field;
+    const aria = state.directions?.[field] || "none";
+    const arrow = active ? (state.dir === "asc" ? "\u25B2" : "\u25BC") : "\u2195";
+    const classes = ["wf-th-sort", klass, active ? "is-sorted" : ""]
+      .filter(Boolean)
+      .join(" ");
+    return new Handlebars.SafeString(
+      `<th class="${classes}" aria-sort="${aria}">` +
+        `<a class="wf-sort" href="${Handlebars.escapeExpression(href)}">${text}` +
+        ` <span class="wf-sort-arrow" aria-hidden="true">${arrow}</span></a></th>`
+    );
   });
 
   hbs.registerHelper("titleCase", (value) => {

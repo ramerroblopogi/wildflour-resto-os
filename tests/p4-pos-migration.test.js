@@ -275,12 +275,13 @@ test("the database refuses duplicate order numbers and duplicate payment request
   ).rejects.toThrow();
 });
 
-test("the five-role matrix owns POS permissions without extra rows", async () => {
+test("the role matrix owns POS permissions without duplicate rows", async () => {
   const rows = await sequelize.query(
     "SELECT COUNT(*) AS total FROM role_permissions",
     { type: "SELECT" }
   );
-  expect(Number(rows[0].total)).toBe(22);
+  // 22 from consolidation + payroll x2 + kitchen x4 (Admin, HR Staff, POS Staff, Kitchen Staff).
+  expect(Number(rows[0].total)).toBe(28);
 
   const posRows = await sequelize.query(
     "SELECT COUNT(*) AS total FROM role_permissions WHERE module = 'pos'",

@@ -55,6 +55,7 @@ import {
   requireAuth,
   requireGuest,
   requirePermission,
+  requireAnyPermission,
 } from "../middleware/auth.js";
 import { asyncHandler } from "../middleware/asyncHandler.js";
 import {
@@ -74,7 +75,20 @@ import {
   index as attendanceIndex,
   clockInAction,
   clockOutAction,
+  breakStartAction,
+  breakEndAction,
+  correctAction as attendanceCorrect,
+  exportCsv as attendanceExport,
 } from "../controllers/attendanceController.js";
+import * as payroll from "../controllers/payrollController.js";
+import {
+  index as kitchenIndex,
+  history as kitchenHistory,
+  transitionAction as kitchenTransition,
+  cancelAction as kitchenCancel,
+  itemReadyAction as kitchenItemReady,
+  statuses as kitchenStatuses,
+} from "../controllers/kitchenController.js";
 import {
   index as shiftIndex,
   schedule as shiftSchedule,
@@ -248,6 +262,134 @@ router.get("/hr/me/attendance", requireAuth, asyncHandler(myAttendanceHistory));
 router.get("/hr/me/schedule", requireAuth, asyncHandler(myShiftHistory));
 router.post("/hr/attendance/clock-in", requireAuth, asyncHandler(clockInAction));
 router.post("/hr/attendance/clock-out", requireAuth, asyncHandler(clockOutAction));
+router.post("/hr/attendance/break/start", requireAuth, asyncHandler(breakStartAction));
+router.post("/hr/attendance/break/end", requireAuth, asyncHandler(breakEndAction));
+
+// HR attendance management: export and audited corrections.
+router.get(
+  "/hr/attendance/export.csv",
+  requireAuth,
+  requirePermission("hr", "view"),
+  asyncHandler(attendanceExport)
+);
+router.post(
+  "/hr/attendance/:id/correct",
+  requireAuth,
+  requirePermission("hr", "update"),
+  asyncHandler(attendanceCorrect)
+);
+
+// ── Payroll (Admin + HR Staff only) ────────────────────────────────────────
+router.get(
+  "/hr/payroll",
+  requireAuth,
+  requirePermission("payroll", "view"),
+  asyncHandler(payroll.index)
+);
+router.post(
+  "/hr/payroll",
+  requireAuth,
+  requirePermission("payroll", "create"),
+  asyncHandler(payroll.createAction)
+);
+router.get(
+  "/hr/payroll/:id/export.csv",
+  requireAuth,
+  requirePermission("payroll", "view"),
+  asyncHandler(payroll.exportCsv)
+);
+router.get(
+  "/hr/payroll/:id/payslips/:itemId",
+  requireAuth,
+  requirePermission("payroll", "view"),
+  asyncHandler(payroll.payslip)
+);
+router.post(
+  "/hr/payroll/:id/generate",
+  requireAuth,
+  requirePermission("payroll", "update"),
+  asyncHandler(payroll.generateAction)
+);
+router.post(
+  "/hr/payroll/:id/submit",
+  requireAuth,
+  requirePermission("payroll", "update"),
+  asyncHandler(payroll.submitAction)
+);
+router.post(
+  "/hr/payroll/:id/approve",
+  requireAuth,
+  requirePermission("payroll", "update"),
+  asyncHandler(payroll.approveAction)
+);
+router.post(
+  "/hr/payroll/:id/pay",
+  requireAuth,
+  requirePermission("payroll", "update"),
+  asyncHandler(payroll.payAction)
+);
+router.post(
+  "/hr/payroll/:id/cancel",
+  requireAuth,
+  requirePermission("payroll", "delete"),
+  asyncHandler(payroll.cancelAction)
+);
+router.post(
+  "/hr/payroll/:id/adjustments",
+  requireAuth,
+  requirePermission("payroll", "update"),
+  asyncHandler(payroll.adjustmentAddAction)
+);
+router.post(
+  "/hr/payroll/:id/adjustments/:adjustmentId/remove",
+  requireAuth,
+  requirePermission("payroll", "update"),
+  asyncHandler(payroll.adjustmentRemoveAction)
+);
+router.get(
+  "/hr/payroll/:id",
+  requireAuth,
+  requirePermission("payroll", "view"),
+  asyncHandler(payroll.show)
+);
+
+// ── Kitchen management ───────────────────────────────────────────────────
+router.get(
+  "/kitchen",
+  requireAuth,
+  requirePermission("kitchen", "view"),
+  asyncHandler(kitchenIndex)
+);
+router.get(
+  "/kitchen/history",
+  requireAuth,
+  requirePermission("kitchen", "view"),
+  asyncHandler(kitchenHistory)
+);
+router.get(
+  "/kitchen/api/statuses",
+  requireAuth,
+  requireAnyPermission([{ module: "kitchen" }, { module: "pos" }]),
+  asyncHandler(kitchenStatuses)
+);
+router.post(
+  "/kitchen/orders/:id/items/:itemId/ready",
+  requireAuth,
+  requirePermission("kitchen", "update"),
+  asyncHandler(kitchenItemReady)
+);
+router.post(
+  "/kitchen/orders/:id/cancel",
+  requireAuth,
+  requirePermission("kitchen", "update"),
+  asyncHandler(kitchenCancel)
+);
+router.post(
+  "/kitchen/orders/:id/:action",
+  requireAuth,
+  requirePermission("kitchen", "update"),
+  asyncHandler(kitchenTransition)
+);
 
 // Employees
 router.get(

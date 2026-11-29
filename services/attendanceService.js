@@ -7,6 +7,7 @@ import {
   LeaveRequest,
   User,
   Department,
+  Position,
 } from "../models/index.js";
 import { recordAudit } from "./auditService.js";
 import { getSettings, parseNumber } from "./settingsService.js";
@@ -16,6 +17,7 @@ import {
   localMinutes,
   timeToMinutes,
   minutesToTime,
+  hrInstant,
   addDays,
   dateRange,
 } from "./hrTime.js";
@@ -241,13 +243,34 @@ export async function clockOut({
       : await scheduledShift(employee.id, workDate, transaction);
     const window = expectedWindow(shift, policy);
 
-    const workedMinutes = Math.max(
+    const grossMinutes = Math.max(
       0,
       Math.round((at.getTime() - new Date(record.timeIn).getTime()) / 60000)
     );
+    const openBreakMinutes =
+      record.breakStartedAt && !record.breakEndedAt
+        ? Math.max(
+            0,
+            Math.round((at.getTime() - new Date(record.breakStartedAt).getTime()) / 60000)
+          )
+        : 0;
+    const breakMinutes = Number(record.breakMinutes || 0) + openBreakMinutes;
+    const workedMinutes = Math.max(0, grossMinutes - breakMinutes);
+    const scheduledMinutes = Math.max(0, window.end - window.start);
+    const overtimeMinutes = Math.max(0, workedMinutes - scheduledMinutes);
     const undertimeMinutes = Math.max(0, window.end - localMinutes(at));
 
-    await record.update({ timeOut: at, workedMinutes, undertimeMinutes }, { transaction });
+    await record.update(
+      {
+        timeOut: at,
+        workedMinutes,
+        undertimeMinutes,
+        overtimeMinutes,
+        breakMinutes,
+        ...(record.breakStartedAt && !record.breakEndedAt ? { breakEndedAt: at } : {}),
+      },
+      { transaction }
+    );
 
     await recordAudit({
       userId: actorId,
@@ -263,6 +286,8 @@ export async function clockOut({
         workDate,
         workedMinutes,
         undertimeMinutes,
+        breakMinutes,
+        overtimeMinutes,
         scheduledEnd: minutesToTime(window.end),
         timezone: policy.timezone,
       },
@@ -363,8 +388,12 @@ export async function listAttendance({
   from = null,
   to = null,
   status = "",
+  search = "",
+  departmentId = null,
+  order = null,
   page = 1,
   pageSize = 25,
+  paginate = true,
 } = {}) {
   const where = {};
   if (employeeId) where.employeeId = employeeId;
@@ -374,6 +403,26 @@ export async function listAttendance({
     if (to) where.workDate[Op.lte] = to;
   }
   if (status && ATTENDANCE_STATUSES.includes(status)) where.status = status;
+  if (status === "on_break") {
+    where.breakStartedAt = { [Op.ne]: null };
+    where.breakEndedAt = null;
+    where.timeIn = { [Op.ne]: null };
+  }
+  if (status === "not_yet") {
+    where.timeIn = null;
+  }
+
+  const employeeWhere = {};
+  const term = String(search || "").trim().slice(0, 60);
+  if (term) {
+    employeeWhere[Op.or] = [
+      { firstName: { [Op.like]: `%${term}%` } },
+      { lastName: { [Op.like]: `%${term}%` } },
+      { employeeNo: { [Op.like]: `%${term}%` } },
+    ];
+  }
+  if (departmentId) employeeWhere.departmentId = Number(departmentId);
+  const narrowedEmployee = Object.keys(employeeWhere).length > 0;
 
   const safePage = Math.max(1, Number.parseInt(page, 10) || 1);
   const size = Math.min(100, Math.max(5, Number.parseInt(pageSize, 10) || 25));
@@ -385,19 +434,28 @@ export async function listAttendance({
         model: Employee,
         as: "employee",
         attributes: ["id", "employeeNo", "firstName", "lastName"],
+        where: narrowedEmployee ? employeeWhere : undefined,
+        required: narrowedEmployee,
         include: [{ model: Department, as: "department", attributes: ["id", "name"] }],
       },
       { model: Shift, as: "shift", attributes: ["id", "startTime", "endTime", "station"] },
       { model: User, as: "recorder", attributes: ["id", "name"], required: false },
+      { model: User, as: "corrector", attributes: ["id", "name"], required: false },
     ],
-    order: [
-      ["workDate", "DESC"],
-      ["id", "DESC"],
-    ],
-    limit: size,
-    offset: (safePage - 1) * size,
+    order: order && order.length
+      ? [...order, ["id", "DESC"]]
+      : [
+          ["workDate", "DESC"],
+          ["id", "DESC"],
+        ],
+    ...(paginate ? { limit: size, offset: (safePage - 1) * size } : {}),
     distinct: true,
   });
+
+  for (const row of rows) {
+    // Plain own property: Sequelize only exposes declared attributes.
+    row.displayStatus = recordDisplayStatus(row);
+  }
 
   return {
     rows,
@@ -406,6 +464,18 @@ export async function listAttendance({
     pageSize: size,
     pageCount: Math.max(1, Math.ceil(count / size)),
   };
+}
+
+/**
+ * Status shown in the UI. "on break" and "not yet timed in" are derived from
+ * timestamps so the stored enum never has to change destructively.
+ */
+export function recordDisplayStatus(record) {
+  if (!record) return "not_yet";
+  if (!record.timeIn) return record.status === "on_leave" ? "on_leave" : "not_yet";
+  if (record.breakStartedAt && !record.breakEndedAt) return "on_break";
+  if (!record.timeOut) return record.status;
+  return record.status;
 }
 
 /**
@@ -539,6 +609,389 @@ export async function myAttendance(employeeId, { days = 14 } = {}) {
   return { today: todayRecord, records, from, to: today };
 }
 
+/** Break start. Needs an open clock-in and no other active break. */
+export async function startBreak({ employeeId, actorId = null, at = new Date(), req = null } = {}) {
+  const workDate = localDate(at);
+  return sequelize.transaction(async (transaction) => {
+    const employee = await loadEmployee(employeeId, transaction, { lock: true });
+    const record = await Attendance.findOne({
+      where: { employeeId: employee.id, workDate },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!record || !record.timeIn) {
+      fail("You have not clocked in today.", 409, "HR_NO_CLOCK_IN");
+    }
+    if (record.timeOut) {
+      fail("You have already clocked out today.", 409, "HR_ALREADY_CLOCKED_OUT");
+    }
+    if (record.breakStartedAt && !record.breakEndedAt) {
+      fail("A break is already running.", 409, "HR_BREAK_ALREADY_RUNNING");
+    }
+
+    await record.update({ breakStartedAt: at, breakEndedAt: null }, { transaction });
+
+    await recordAudit({
+      userId: actorId,
+      action: "attendance.break_start",
+      module: "hr",
+      entityType: "attendance",
+      entityId: record.id,
+      description: `Break started for ${employee.employeeNo} on ${workDate}`,
+      metadata: { employeeId: employee.id, workDate, timezone: HR_TIMEZONE },
+      req,
+      transaction,
+    });
+    return record;
+  });
+}
+
+/** Break end. Minutes accrue into `break_minutes` and are removed from work time. */
+export async function endBreak({ employeeId, actorId = null, at = new Date(), req = null } = {}) {
+  const workDate = localDate(at);
+  return sequelize.transaction(async (transaction) => {
+    const employee = await loadEmployee(employeeId, transaction, { lock: true });
+    const record = await Attendance.findOne({
+      where: { employeeId: employee.id, workDate },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!record || !record.timeIn) {
+      fail("You have not clocked in today.", 409, "HR_NO_CLOCK_IN");
+    }
+    if (!record.breakStartedAt || record.breakEndedAt) {
+      fail("No break is running.", 409, "HR_NO_ACTIVE_BREAK");
+    }
+
+    const minutes = Math.max(
+      0,
+      Math.round((at.getTime() - new Date(record.breakStartedAt).getTime()) / 60000)
+    );
+    const breakMinutes = Number(record.breakMinutes || 0) + minutes;
+
+    await record.update({ breakEndedAt: at, breakMinutes }, { transaction });
+
+    await recordAudit({
+      userId: actorId,
+      action: "attendance.break_end",
+      module: "hr",
+      entityType: "attendance",
+      entityId: record.id,
+      description: `Break ended for ${employee.employeeNo} on ${workDate} (${minutes} min)`,
+      metadata: { employeeId: employee.id, workDate, minutes, breakMinutes },
+      req,
+      transaction,
+    });
+    return record;
+  });
+}
+
+function toInstant(workDate, value) {
+  if (value === undefined || value === null || value === "") return null;
+  if (value instanceof Date) return value;
+  const text = String(value).trim();
+  if (/^\d{4}-\d{2}-\d{2}T/.test(text)) return new Date(text);
+  return hrInstant(workDate, text);
+}
+
+/**
+ * HR correction. A reason of at least five characters is mandatory, the
+ * before/after values are stored in the audit log, and the row is flagged as
+ * corrected so the dashboard and payslip reviews can see it.
+ */
+export async function correctAttendance({
+  attendanceId,
+  actorId = null,
+  input = {},
+  req = null,
+} = {}) {
+  const reason = String(input.reason || "").trim();
+  if (reason.length < 5) {
+    fail("A correction reason of at least 5 characters is required.", 422, "HR_REASON_REQUIRED");
+  }
+
+  const policy = await hrPolicy();
+
+  return sequelize.transaction(async (transaction) => {
+    const record = await Attendance.findByPk(attendanceId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!record) fail("Attendance record not found.", 404, "HR_NOT_FOUND");
+    await loadEmployee(record.employeeId, transaction, { lock: true });
+
+    const before = {
+      status: record.status,
+      timeIn: record.timeIn,
+      timeOut: record.timeOut,
+      breakMinutes: record.breakMinutes,
+    };
+
+    const status = ATTENDANCE_STATUSES.includes(input.status)
+      ? input.status
+      : record.status;
+
+    let timeIn = input.timeIn === undefined ? record.timeIn : toInstant(record.workDate, input.timeIn);
+    let timeOut =
+      input.timeOut === undefined ? record.timeOut : toInstant(record.workDate, input.timeOut);
+
+    if (timeOut && !timeIn) {
+      fail("A time-out cannot exist without a time-in.", 422, "HR_TIME_OUT_WITHOUT_IN");
+    }
+    if (timeOut && timeOut <= timeIn) {
+      // Overnight shift: the time-out belongs to the next calendar day.
+      timeOut = new Date(timeOut.getTime() + 24 * 60 * 60 * 1000);
+    }
+    if (["present", "late", "half_day"].includes(status) && !timeIn) {
+      fail(
+        `A ${status.replace("_", " ")} record needs a time-in.`,
+        422,
+        "HR_TIME_IN_REQUIRED"
+      );
+    }
+
+    const breakMinutes = Math.max(
+      0,
+      Number.parseInt(input.breakMinutes, 10) || 0
+    );
+    if (timeIn && breakMinutes > Math.max(0, Math.round((timeOut || new Date()).getTime() - timeIn.getTime()) / 60000)) {
+      fail("Break minutes cannot exceed the time on the clock.", 422, "HR_BREAK_TOO_LONG");
+    }
+
+    const shift = record.shiftId
+      ? await Shift.findByPk(record.shiftId, { transaction })
+      : await scheduledShift(record.employeeId, record.workDate, transaction);
+    const window = expectedWindow(shift, policy);
+
+    const lateMinutes = timeIn
+      ? Math.max(0, localMinutes(timeIn) - window.start)
+      : 0;
+    const workedMinutes =
+      timeIn && timeOut
+        ? Math.max(
+            0,
+            Math.round((timeOut.getTime() - timeIn.getTime()) / 60000) - breakMinutes
+          )
+        : null;
+    const undertimeMinutes = timeOut
+      ? Math.max(0, window.end - localMinutes(timeOut))
+      : 0;
+    const scheduledMinutes = Math.max(0, window.end - window.start);
+    const overtimeMinutes =
+      workedMinutes === null ? 0 : Math.max(0, workedMinutes - scheduledMinutes);
+
+    const finalStatus = ["absent", "on_leave"].includes(status)
+      ? status
+      : lateMinutes > policy.graceMinutes
+        ? "late"
+        : status === "half_day"
+          ? "half_day"
+          : "present";
+
+    await record.update(
+      {
+        status: finalStatus,
+        timeIn,
+        timeOut,
+        breakMinutes,
+        lateMinutes,
+        undertimeMinutes,
+        workedMinutes,
+        overtimeMinutes,
+        notes: input.notes === undefined ? record.notes : trimOrNull(input.notes),
+        isCorrected: true,
+        correctedBy: actorId,
+        correctionReason: reason.slice(0, 255),
+      },
+      { transaction }
+    );
+
+    await recordAudit({
+      userId: actorId,
+      action: "attendance.correct",
+      module: "hr",
+      entityType: "attendance",
+      entityId: record.id,
+      description: `Corrected attendance #${record.id} for ${record.workDate}: ${reason}`,
+      metadata: {
+        reason,
+        before,
+        after: {
+          status: finalStatus,
+          timeIn,
+          timeOut,
+          breakMinutes,
+          lateMinutes,
+          undertimeMinutes,
+          workedMinutes,
+          overtimeMinutes,
+        },
+        timezone: policy.timezone,
+      },
+      req,
+      transaction,
+    });
+
+    return record;
+  });
+}
+
+/** End instant of a shift, rolling to the next day for overnight shifts. */
+function shiftEndInstant(workDate, shift) {
+  if (!shift) return null;
+  const start = timeToMinutes(shift.startTime);
+  const end = timeToMinutes(shift.endTime);
+  const endDate = end <= start ? addDays(workDate, 1) : workDate;
+  return hrInstant(endDate, end);
+}
+
+/**
+ * Main-dashboard roster for one date: every active employee, their stored
+ * record (if any), their schedule and approved leave, plus the derived status.
+ * "Absent" only means a scheduled shift whose end has passed with no clock-in
+ * and no approved leave; everyone else is "not yet timed in".
+ */
+export async function attendanceRoster({
+  date = localDate(),
+  search = "",
+  status = "",
+  departmentId = null,
+  sort = null,
+  now = new Date(),
+} = {}) {
+  const [employees, records, shifts, leaves] = await Promise.all([
+    Employee.findAll({
+      where: { status: { [Op.ne]: "inactive" } },
+      attributes: [
+        "id",
+        "employeeNo",
+        "firstName",
+        "lastName",
+        "departmentId",
+        "positionId",
+        "status",
+      ],
+      include: [
+        { model: Department, as: "department", attributes: ["id", "name"] },
+        { model: Position, as: "position", attributes: ["id", "title"] },
+      ],
+      order: [
+        ["lastName", "ASC"],
+        ["firstName", "ASC"],
+      ],
+      limit: 1000,
+    }),
+    Attendance.findAll({ where: { workDate: date } }),
+    Shift.findAll({
+      where: { shiftDate: date, status: "scheduled" },
+      attributes: ["id", "employeeId", "startTime", "endTime", "station", "status"],
+      order: [
+        ["startTime", "ASC"],
+        ["id", "ASC"],
+      ],
+    }),
+    LeaveRequest.findAll({
+      where: {
+        status: "approved",
+        startDate: { [Op.lte]: date },
+        endDate: { [Op.gte]: date },
+      },
+      attributes: ["id", "employeeId", "leaveType"],
+    }),
+  ]);
+
+  const recordByEmployee = new Map(records.map((row) => [row.employeeId, row]));
+  const shiftByEmployee = new Map();
+  for (const shift of shifts) {
+    if (!shiftByEmployee.has(shift.employeeId)) shiftByEmployee.set(shift.employeeId, shift);
+  }
+  const leaveByEmployee = new Map(leaves.map((row) => [row.employeeId, row]));
+
+  const rows = employees.map((employee) => {
+    const record = recordByEmployee.get(employee.id) || null;
+    const shift = shiftByEmployee.get(employee.id) || null;
+    const leave = leaveByEmployee.get(employee.id) || null;
+
+    let derived = record ? recordDisplayStatus(record) : null;
+    if (!record || !record.timeIn) {
+      if (leave) derived = "on_leave";
+      else if (shift) {
+        const end = shiftEndInstant(date, shift);
+        const finished = end && now >= end;
+        derived = finished ? "absent" : "not_yet";
+      } else {
+        derived = leave ? "on_leave" : "not_yet";
+      }
+    }
+
+    return {
+      employee,
+      record,
+      shift,
+      leave,
+      status: derived,
+      timeIn: record?.timeIn || null,
+      timeOut: record?.timeOut || null,
+      workedMinutes: record?.workedMinutes ?? null,
+      breakMinutes: record?.breakMinutes ?? 0,
+      lateMinutes: record?.lateMinutes ?? 0,
+    };
+  });
+
+  const summary = {
+    totalEmployees: rows.length,
+    present: 0,
+    late: 0,
+    absent: 0,
+    notYetTimedIn: 0,
+    onBreak: 0,
+    onLeave: 0,
+    halfDay: 0,
+  };
+  for (const row of rows) {
+    if (row.status === "present") summary.present += 1;
+    else if (row.status === "late") summary.late += 1;
+    else if (row.status === "absent") summary.absent += 1;
+    else if (row.status === "on_break") summary.onBreak += 1;
+    else if (row.status === "on_leave") summary.onLeave += 1;
+    else if (row.status === "half_day") summary.halfDay += 1;
+    else summary.notYetTimedIn += 1;
+  }
+
+  const term = String(search || "").trim().toLowerCase();
+  let filtered = rows.filter((row) => {
+    if (departmentId && Number(row.employee.departmentId) !== Number(departmentId)) {
+      return false;
+    }
+    if (status && row.status !== status) return false;
+    if (!term) return true;
+    return `${row.employee.firstName} ${row.employee.lastName} ${row.employee.employeeNo}`
+      .toLowerCase()
+      .includes(term);
+  });
+
+  const key = sort?.key || "employee";
+  const direction = sort?.dir === "asc" ? 1 : -1;
+  const comparable = {
+    employee: (row) => `${row.employee.lastName} ${row.employee.firstName}`.toLowerCase(),
+    employeeNo: (row) => String(row.employee.employeeNo || ""),
+    department: (row) => String(row.employee.department?.name || "").toLowerCase(),
+    timeIn: (row) => (row.timeIn ? new Date(row.timeIn).getTime() : 0),
+    status: (row) => String(row.status),
+    worked: (row) => Number(row.workedMinutes || 0),
+  };
+  const pick = comparable[key] || comparable.employee;
+  filtered = [...filtered].sort((a, b) => {
+    const left = pick(a);
+    const right = pick(b);
+    if (left < right) return -1 * direction;
+    if (left > right) return 1 * direction;
+    return 0;
+  });
+
+  return { date, rows: filtered, allRows: rows, summary };
+}
+
 export default {
   hrPolicy,
   clockIn,
@@ -550,5 +1003,10 @@ export default {
   attendanceTotals,
   myAttendance,
   scheduledShift,
+  startBreak,
+  endBreak,
+  correctAttendance,
+  attendanceRoster,
+  recordDisplayStatus,
   ATTENDANCE_STATUSES,
 };

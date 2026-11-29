@@ -1,35 +1,81 @@
 import { can } from "../middleware/auth.js";
+import { Department } from "../models/index.js";
 import {
   attendanceSummary,
   clockIn,
   clockOut,
+  correctAttendance,
+  endBreak,
   listAttendance,
+  startBreak,
 } from "../services/attendanceService.js";
 import { activeEmployeeOptions } from "../services/employeeService.js";
 import { requireSelfEmployee } from "../services/hrScope.js";
-import { localTime, startOfWeek, addDays, localDate } from "../services/hrTime.js";
+import { localDate, localTime, startOfWeek, addDays } from "../services/hrTime.js";
 import { HrError, optionalId } from "../services/hrValidation.js";
+import { buildSort } from "../services/sorting.js";
+import { toCsv } from "../services/csvService.js";
 import { done, paginationLinks } from "./hrHelpers.js";
+
+export const ATTENDANCE_FILTER_STATUSES = [
+  "present",
+  "late",
+  "absent",
+  "half_day",
+  "on_leave",
+  "on_break",
+  "not_yet",
+];
+
+const SORTABLE = {
+  date: { order: (dir) => [["workDate", dir.toUpperCase()]] },
+  employee: { order: (dir) => [["employee", "lastName", dir.toUpperCase()]] },
+  timeIn: { order: (dir) => [["timeIn", dir.toUpperCase()]] },
+  status: { order: (dir) => [["status", dir.toUpperCase()]] },
+  worked: { order: (dir) => [["workedMinutes", dir.toUpperCase()]] },
+  late: { order: (dir) => [["lateMinutes", dir.toUpperCase()]] },
+};
+
+function filtersFrom(query) {
+  return {
+    from: query.from || "",
+    to: query.to || "",
+    status: ATTENDANCE_FILTER_STATUSES.includes(query.status) ? query.status : "",
+    employeeId: optionalId(query.employeeId) || "",
+    q: String(query.q || "").slice(0, 60),
+    departmentId: optionalId(query.departmentId) || "",
+  };
+}
 
 export const index = async (req, res) => {
   const today = localDate();
-  const defaultFrom = startOfWeek(today, 1);
-  const from = req.query.from || defaultFrom;
-  const to = req.query.to || addDays(from, 6);
-  const status = req.query.status || "";
-  const employeeId = optionalId(req.query.employeeId);
+  const filters = filtersFrom(req.query);
+  const from = filters.from || startOfWeek(today, 1);
+  const to = filters.to || addDays(from, 6);
 
-  const [list, summary, employees] = await Promise.all([
+  const sort = buildSort({
+    basePath: "/hr/attendance",
+    query: req.query,
+    allowed: SORTABLE,
+    defaultKey: "date",
+    defaultDir: "desc",
+  });
+
+  const [list, summary, employees, departments] = await Promise.all([
     listAttendance({
-      employeeId,
+      employeeId: filters.employeeId || null,
       from,
       to,
-      status,
+      status: filters.status,
+      search: filters.q,
+      departmentId: filters.departmentId || null,
+      order: sort.order,
       page: req.query.page || 1,
       pageSize: 25,
     }),
     attendanceSummary({ from, to }),
     activeEmployeeOptions(),
+    Department.findAll({ attributes: ["id", "name"], order: [["name", "ASC"]] }),
   ]);
 
   return res.render("hr/attendance/index", {
@@ -39,9 +85,11 @@ export const index = async (req, res) => {
     rows: list.rows,
     total: list.total,
     employees,
+    departments,
     summary,
-    filters: { from, to, status, employeeId: employeeId || "" },
-    statuses: ["present", "late", "absent", "half_day", "on_leave"],
+    filters: { ...filters, from, to },
+    statuses: ATTENDANCE_FILTER_STATUSES,
+    sort,
     pagination: paginationLinks({
       basePath: "/hr/attendance",
       query: req.query,
@@ -118,4 +166,147 @@ export const clockOutAction = async (req, res) => {
   }
 };
 
-export default { index, clockInAction, clockOutAction };
+export const breakStartAction = async (req, res) => {
+  try {
+    const employee = requireSelfEmployee(req.user);
+    await startBreak({ employeeId: employee.id, actorId: req.user.id, req });
+    return done(req, res, "success_msg", "Break started.", "/hr/me");
+  } catch (error) {
+    if (error instanceof HrError) {
+      return done(req, res, "error_msg", error.message, "/hr/me");
+    }
+    throw error;
+  }
+};
+
+export const breakEndAction = async (req, res) => {
+  try {
+    const employee = requireSelfEmployee(req.user);
+    const record = await endBreak({ employeeId: employee.id, actorId: req.user.id, req });
+    return done(
+      req,
+      res,
+      "success_msg",
+      `Break ended (${record.breakMinutes} min recorded today).`,
+      "/hr/me"
+    );
+  } catch (error) {
+    if (error instanceof HrError) {
+      return done(req, res, "error_msg", error.message, "/hr/me");
+    }
+    throw error;
+  }
+};
+
+/** HR correction with a mandatory reason; audited before/after. */
+export const correctAction = async (req, res) => {
+  const back = req.get("referer") || "/hr/attendance";
+  try {
+    await correctAttendance({
+      attendanceId: req.params.id,
+      actorId: req.user.id,
+      input: {
+        status: req.body.status,
+        timeIn: req.body.timeIn === "" ? null : req.body.timeIn,
+        timeOut: req.body.timeOut === "" ? null : req.body.timeOut,
+        breakMinutes: req.body.breakMinutes,
+        notes: req.body.notes,
+        reason: req.body.reason,
+      },
+      req,
+    });
+    req.flash("success_msg", "Attendance corrected and logged.");
+  } catch (error) {
+    if (error instanceof HrError) {
+      return done(req, res, "error_msg", error.message, back);
+    }
+    throw error;
+  }
+  return res.redirect(back);
+};
+
+export const exportCsv = async (req, res) => {
+  const filters = filtersFrom(req.query);
+  const today = localDate();
+  const from = filters.from || startOfWeek(today, 1);
+  const to = filters.to || addDays(from, 6);
+  const sort = buildSort({
+    basePath: "/hr/attendance/export.csv",
+    query: req.query,
+    allowed: SORTABLE,
+    defaultKey: "date",
+    defaultDir: "desc",
+  });
+
+  const list = await listAttendance({
+    employeeId: filters.employeeId || null,
+    from,
+    to,
+    status: filters.status,
+    search: filters.q,
+    departmentId: filters.departmentId || null,
+    order: sort.order,
+    paginate: false,
+  });
+
+  const clock = (value) => (value ? `${localDate(value)} ${localTime(value)}` : "");
+  const csv = toCsv(
+    [
+      "Work date",
+      "Employee no",
+      "Employee",
+      "Department",
+      "Time in",
+      "Break start",
+      "Break end",
+      "Time out",
+      "Break minutes",
+      "Worked minutes",
+      "Late minutes",
+      "Undertime minutes",
+      "Overtime minutes",
+      "Status",
+      "Corrected",
+      "Correction reason",
+      "Recorded by",
+      "Notes",
+    ],
+    list.rows.map((row) => [
+      row.workDate,
+      row.employee?.employeeNo || "",
+      `${row.employee?.lastName || ""}, ${row.employee?.firstName || ""}`,
+      row.employee?.department?.name || "",
+      clock(row.timeIn),
+      clock(row.breakStartedAt),
+      clock(row.breakEndedAt),
+      clock(row.timeOut),
+      row.breakMinutes,
+      row.workedMinutes ?? "",
+      row.lateMinutes,
+      row.undertimeMinutes,
+      row.overtimeMinutes,
+      row.displayStatus || row.status,
+      row.isCorrected ? "yes" : "no",
+      row.correctionReason || "",
+      row.recorder?.name || "Self",
+      row.notes || "",
+    ])
+  );
+
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader(
+    "Content-Disposition",
+    `attachment; filename="attendance-${from}-to-${to}.csv"`
+  );
+  return res.send(csv);
+};
+
+export default {
+  index,
+  clockInAction,
+  clockOutAction,
+  breakStartAction,
+  breakEndAction,
+  correctAction,
+  exportCsv,
+};

@@ -7,6 +7,9 @@
     <a class="wf-btn wf-btn-sm {{#if (eq currentPath "/hr/shifts/schedule")}}wf-btn-primary{{else}}wf-btn-secondary{{/if}}" href="/hr/shifts/schedule">Schedule</a>
     <a class="wf-btn wf-btn-sm {{#if (eq currentPath "/hr/leave")}}wf-btn-primary{{else}}wf-btn-secondary{{/if}}" href="/hr/leave">Leave</a>
     <a class="wf-btn wf-btn-sm {{#if (eq currentPath "/hr/leave/types")}}wf-btn-primary{{else}}wf-btn-secondary{{/if}}" href="/hr/leave/types">Leave types</a>
+    {{#if (can "payroll" "view")}}
+      <a class="wf-btn wf-btn-sm {{#if (eq currentPath "/hr/payroll")}}wf-btn-primary{{else}}wf-btn-secondary{{/if}}" href="/hr/payroll">Payroll</a>
+    {{/if}}
   {{/if}}
   {{#if currentUser.employee}}
     <a class="wf-btn wf-btn-sm {{#if (eq currentPath "/hr/me")}}wf-btn-primary{{else}}wf-btn-secondary{{/if}}" href="/hr/me">My HR</a>

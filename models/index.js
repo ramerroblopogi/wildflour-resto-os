@@ -36,6 +36,9 @@ import { PosShift } from "./posShiftModel.js";
 import { PosReceipt } from "./posReceiptModel.js";
 import { PosRefund } from "./posRefundModel.js";
 import { PosDocumentSequence } from "./posDocumentSequenceModel.js";
+import { PayrollPeriod } from "./payrollPeriodModel.js";
+import { PayrollItem } from "./payrollItemModel.js";
+import { PayrollAdjustment } from "./payrollAdjustmentModel.js";
 
 Role.hasMany(RolePermission, {
   foreignKey: "roleId",
@@ -123,6 +126,7 @@ Employee.hasMany(Attendance, {
 Attendance.belongsTo(Employee, { foreignKey: "employeeId", as: "employee" });
 Attendance.belongsTo(Shift, { foreignKey: "shiftId", as: "shift" });
 Attendance.belongsTo(User, { foreignKey: "recordedBy", as: "recorder" });
+Attendance.belongsTo(User, { foreignKey: "correctedBy", as: "corrector" });
 
 Employee.hasMany(Shift, { foreignKey: "employeeId", as: "shifts" });
 Shift.belongsTo(Employee, { foreignKey: "employeeId", as: "employee" });
@@ -226,6 +230,36 @@ PosOrder.belongsTo(User, {
   as: "discountApprover",
 });
 PosOrder.belongsTo(User, { foreignKey: "voidedBy", as: "voider" });
+PosOrder.belongsTo(User, {
+  foreignKey: "kitchenCancelledBy",
+  as: "kitchenCanceller",
+});
+
+// ── Payroll ─────────────────────────────────────────────────────────────────
+PayrollPeriod.hasMany(PayrollItem, {
+  foreignKey: "periodId",
+  as: "items",
+  onDelete: "CASCADE",
+});
+PayrollItem.belongsTo(PayrollPeriod, { foreignKey: "periodId", as: "period" });
+PayrollItem.belongsTo(Employee, { foreignKey: "employeeId", as: "employee" });
+Employee.hasMany(PayrollItem, {
+  foreignKey: "employeeId",
+  as: "payrollItems",
+});
+PayrollItem.hasMany(PayrollAdjustment, {
+  foreignKey: "periodItemId",
+  as: "adjustments",
+  onDelete: "CASCADE",
+});
+PayrollAdjustment.belongsTo(PayrollItem, {
+  foreignKey: "periodItemId",
+  as: "item",
+});
+PayrollPeriod.belongsTo(User, { foreignKey: "createdBy", as: "creator" });
+PayrollPeriod.belongsTo(User, { foreignKey: "approvedBy", as: "approver" });
+PayrollPeriod.belongsTo(User, { foreignKey: "paidBy", as: "payer" });
+PayrollPeriod.belongsTo(User, { foreignKey: "submittedBy", as: "submitter" });
 
 PosShift.belongsTo(Employee, { foreignKey: "employeeId", as: "employee" });
 PosShift.belongsTo(User, { foreignKey: "openedBy", as: "openedByUser" });
@@ -269,6 +303,9 @@ export {
   PosReceipt,
   PosRefund,
   PosDocumentSequence,
+  PayrollPeriod,
+  PayrollItem,
+  PayrollAdjustment,
 };
 
 export default {
@@ -306,4 +343,7 @@ export default {
   PosReceipt,
   PosRefund,
   PosDocumentSequence,
+  PayrollPeriod,
+  PayrollItem,
+  PayrollAdjustment,
 };

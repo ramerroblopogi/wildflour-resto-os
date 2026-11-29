@@ -27,6 +27,26 @@
           </div>
         </div>
 
+        <section class="wf-card" style="margin-bottom:16px" {{#unless (eq order.kitchenStatus "completed")}}{{#unless (eq order.kitchenStatus "cancelled")}}data-auto-refresh="30"{{/unless}}{{/unless}}>
+          <div class="wf-card-head">
+            <div>
+              <h2 class="wf-card-title">Kitchen status</h2>
+              <p class="wf-card-sub">Preparation state from the Kitchen Display — this panel refreshes itself</p>
+            </div>
+            <span class="wf-badge {{#if (eq order.kitchenStatus "ready")}}wf-badge-sage{{else}}{{#if (eq order.kitchenStatus "preparing")}}wf-badge-amber{{else}}{{#if (eq order.kitchenStatus "cancelled")}}wf-badge-wine{{else}}wf-badge-neutral{{/if}}{{/if}}{{/if}}">
+              {{titleCase order.kitchenStatus}}
+            </span>
+          </div>
+          <div class="wf-meta-list">
+            {{#if order.kitchenAcceptedAt}}<div class="wf-meta-row"><span class="wf-meta-label">Accepted</span><span class="wf-meta-value">{{formatDateTime order.kitchenAcceptedAt}}</span></div>{{/if}}
+            {{#if order.kitchenStartedAt}}<div class="wf-meta-row"><span class="wf-meta-label">Preparing since</span><span class="wf-meta-value">{{formatDateTime order.kitchenStartedAt}}</span></div>{{/if}}
+            {{#if order.kitchenReadyAt}}<div class="wf-meta-row"><span class="wf-meta-label">Ready</span><span class="wf-meta-value">{{formatDateTime order.kitchenReadyAt}}</span></div>{{/if}}
+            {{#if order.kitchenCompletedAt}}<div class="wf-meta-row"><span class="wf-meta-label">Completed</span><span class="wf-meta-value">{{formatDateTime order.kitchenCompletedAt}}</span></div>{{/if}}
+            {{#if order.kitchenCancelReason}}<div class="wf-meta-row"><span class="wf-meta-label">Cancelled</span><span class="wf-meta-value wf-text-danger">{{order.kitchenCancelReason}}</span></div>{{/if}}
+            {{#unless order.kitchenAcceptedAt}}<div class="wf-meta-row"><span class="wf-meta-label">{{#if (eq order.kitchenStatus "pending")}}Waiting for the kitchen to accept this ticket.{{else}}No kitchen timestamp yet.{{/if}}</span></div>{{/unless}}
+          </div>
+        </section>
+
         {{#unless shift}}
           <div class="wf-alert wf-alert-error">
             <span aria-hidden="true">!</span>

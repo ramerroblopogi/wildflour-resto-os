@@ -137,9 +137,9 @@ test("a POST without a CSRF token is refused before any write", async () => {
   expect(await Employee.count()).toBe(before);
 });
 
-test("the five-role HR permission matrix is enforced server-side", async () => {
+test("the six-role HR permission matrix is enforced server-side", async () => {
   const roles = await Role.findAll();
-  expect(roles).toHaveLength(5);
+  expect(roles).toHaveLength(6);
 
   // Only roles that list the `hr` module have a row. A missing row means the
   // role is denied, which is how host, cashier and inventory staff are scoped.
@@ -164,9 +164,11 @@ test("the five-role HR permission matrix is enforced server-side", async () => {
   expect(flags.host).toBeUndefined();
   expect(flags.cashier).toBeUndefined();
   expect(flags.inventory_staff).toBeUndefined();
+  // Kitchen Staff never receives an HR row at all.
+  expect(flags.kitchen_staff).toBeUndefined();
 
   const allPermissions = await RolePermission.count();
-  expect(allPermissions).toBe(22);
+  expect(allPermissions).toBe(28);
 });
 
 test("a cashier with a linked employee record gets self-service only", async () => {

@@ -1,3 +1,4 @@
+import { buildSort } from "../services/sorting.js";
 import crypto from "node:crypto";
 import { Op } from "sequelize";
 import {
@@ -72,6 +73,21 @@ async function discardGuestIfUnused(guest, created) {
 }
 
 export const reservationIndex = async (req, res) => {
+  const sort = buildSort({
+    basePath: "/reservations",
+    query: req.query,
+    allowed: {
+      code: { order: (dir) => [["code", dir.toUpperCase()]] },
+      guest: { order: (dir) => [["guest", "name", dir.toUpperCase()]] },
+      party: { order: (dir) => [["partySize", dir.toUpperCase()]] },
+      date: { order: (dir) => [["reservationDate", dir.toUpperCase()]] },
+      time: { order: (dir) => [["reservationTime", dir.toUpperCase()]] },
+      status: { order: (dir) => [["status", dir.toUpperCase()]] },
+    },
+    defaultKey: "date",
+    defaultDir: "desc",
+  });
+
   const reservations = await Reservation.findAll({
     include: [
       { model: Guest, as: "guest", attributes: ["id", "name", "email", "phone"] },
@@ -81,13 +97,14 @@ export const reservationIndex = async (req, res) => {
         include: [{ model: RestaurantTable, as: "table" }],
       },
     ],
-    order: [["reservationDate", "DESC"], ["reservationTime", "ASC"]],
+    order: [...sort.order, ["id", "DESC"]],
     limit: 200,
   });
 
   return res.render("reservations/index", {
     title: "Reservations",
     reservations,
+    sort,
     canEdit: can(req.user, "reservations", "update"),
     canCreate: can(req.user, "reservations", "create"),
   });

@@ -45,6 +45,7 @@ test("the ledger records every applied migration exactly once", async () => {
     "011-opening-stock.js",
     "012-recipe-yield.js",
     "013-import-batches.js",
+    "014-attendance-payroll-kitchen.js",
   ]);
   for (const row of rows) {
     expect(Number(row.total)).toBe(1);
@@ -120,14 +121,15 @@ test("HR settings are present with documented defaults", async () => {
   expect(values.hr_max_shift_minutes).toBe("720");
 });
 
-test("the five-role matrix is owned by role consolidation, not the HR migration", async () => {
+test("the six-role matrix is owned by the role/feature migrations, not the HR migration", async () => {
   const roles = await sequelize.query("SELECT COUNT(*) AS total FROM roles", {
     type: "SELECT",
   });
-  expect(Number(roles[0].total)).toBe(5);
+  // 007 consolidated the five original roles; 014 adds Kitchen Staff.
+  expect(Number(roles[0].total)).toBe(6);
 
   const permissions = await RolePermission.count();
-  expect(permissions).toBe(22);
+  expect(permissions).toBe(28);
 
   const hr = await RolePermission.count({ where: { module: "hr" } });
   expect(hr).toBe(2);

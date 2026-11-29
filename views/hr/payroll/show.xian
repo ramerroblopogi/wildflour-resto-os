@@ -1,0 +1,209 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+        {{> hr-nav}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Payroll period</span>
+            <h1 class="wf-page-title">{{period.code}}</h1>
+            <p class="wf-page-sub">
+              {{formatDate period.periodStart}} → {{formatDate period.periodEnd}}
+              {{#if period.payDate}} · pay date {{formatDate period.payDate}}{{/if}}
+              {{#if period.label}} · {{period.label}}{{/if}}
+            </p>
+          </div>
+          <div class="wf-actions">
+            <span class="wf-badge {{#if (eq period.status "paid")}}wf-badge-sage{{else}}{{#if (eq period.status "approved")}}wf-badge-info{{else}}{{#if (eq period.status "pending_approval")}}wf-badge-amber{{else}}wf-badge-neutral{{/if}}{{/if}}{{/if}}">{{titleCase period.status}}</span>
+            <a class="wf-btn wf-btn-secondary" href="/hr/payroll/{{period.id}}/export.csv">Export CSV</a>
+            <a class="wf-btn wf-btn-ghost" href="/hr/payroll">All periods</a>
+          </div>
+        </div>
+
+        <section class="wf-card" style="margin-bottom:20px">
+          <div class="wf-card-head">
+            <div>
+              <h2 class="wf-card-title">Workflow</h2>
+              <p class="wf-card-sub">Approval freezes every line; payment can be recorded once</p>
+            </div>
+          </div>
+          <div class="wf-actions" style="flex-wrap:wrap">
+            {{#if (eq period.status "draft")}}
+              {{#if canUpdate}}
+                <form method="POST" action="/hr/payroll/{{period.id}}/generate">
+                  <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                  <button class="wf-btn wf-btn-primary" type="submit">Generate / recalculate lines</button>
+                </form>
+                <form method="POST" action="/hr/payroll/{{period.id}}/submit">
+                  <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                  <button class="wf-btn wf-btn-secondary" type="submit">Submit for approval</button>
+                </form>
+              {{/if}}
+            {{/if}}
+            {{#if (eq period.status "pending_approval")}}
+              {{#if canApprove}}
+                <form method="POST" action="/hr/payroll/{{period.id}}/approve">
+                  <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                  <button class="wf-btn wf-btn-primary" type="submit">Approve payroll</button>
+                </form>
+              {{/if}}
+            {{/if}}
+            {{#if (eq period.status "approved")}}
+              {{#if canApprove}}
+                <form method="POST" action="/hr/payroll/{{period.id}}/pay">
+                  <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                  <button class="wf-btn wf-btn-primary" type="submit">Mark as paid</button>
+                </form>
+              {{/if}}
+            {{/if}}
+            {{#if (or (eq period.status "draft") (eq period.status "pending_approval"))}}
+              {{#if canDelete}}
+                <form method="POST" action="/hr/payroll/{{period.id}}/cancel">
+                  <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                  <button class="wf-btn wf-btn-ghost" type="submit" onclick="return confirm('Cancel this payroll period?')">Cancel period</button>
+                </form>
+              {{/if}}
+            {{/if}}
+            <span class="wf-muted wf-small">
+              {{#if period.approvedAt}}Approved {{formatDateTime period.approvedAt}}{{/if}}
+              {{#if period.paidAt}} · Paid {{formatDateTime period.paidAt}}{{/if}}
+            </span>
+          </div>
+
+          {{#if config}}
+            <div class="wf-meta-list" style="margin-top:16px">
+              <div class="wf-meta-row"><span class="wf-meta-label">Hours per day</span><span class="wf-meta-value">{{config.hoursPerDay}}</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Working days in period</span><span class="wf-meta-value">{{config.workingDays}}</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Overtime multiplier</span><span class="wf-meta-value">{{config.overtimeMultiplier}}×</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Late deduction</span><span class="wf-meta-value">{{#if config.deductLate}}Enabled{{else}}Disabled{{/if}}</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Absence deduction</span><span class="wf-meta-value">{{#if config.deductAbsences}}Enabled{{else}}Disabled{{/if}}</span></div>
+            </div>
+          {{/if}}
+        </section>
+
+        <section class="wf-kpi-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:20px">
+          <article class="wf-kpi"><div class="wf-kpi-label">Employees</div><div class="wf-kpi-value">{{items.length}}</div></article>
+          <article class="wf-kpi"><div class="wf-kpi-label">Gross</div><div class="wf-kpi-value">{{formatMoney period.totalGross}}</div></article>
+          <article class="wf-kpi"><div class="wf-kpi-label">Deductions</div><div class="wf-kpi-value">{{formatMoney period.totalDeductions}}</div></article>
+          <article class="wf-kpi"><div class="wf-kpi-label">Net</div><div class="wf-kpi-value">{{formatMoney period.totalNet}}</div></article>
+        </section>
+
+        <section class="wf-card">
+          <div class="wf-card-head">
+            <div>
+              <h2 class="wf-card-title">Payroll lines</h2>
+              <p class="wf-card-sub">Amounts come from stored attendance and each employee's configured rate</p>
+            </div>
+          </div>
+
+          {{#if items.length}}
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead>
+                  <tr>
+                    {{sortLink "employee" "Employee"}}
+                    {{sortLink "employeeNo" "No."}}
+                    <th>Pay type</th>
+                    <th class="wf-num">Base rate</th>
+                    <th class="wf-num">Days</th>
+                    <th class="wf-num">Hours</th>
+                    {{sortLink "overtime" "OT min" "wf-num"}}
+                    <th class="wf-num">Late min</th>
+                    <th class="wf-num">Absent</th>
+                    <th class="wf-num">Basic</th>
+                    <th class="wf-num">OT pay</th>
+                    <th class="wf-num">Allow.</th>
+                    {{sortLink "deductions" "Deduct." "wf-num"}}
+                    {{sortLink "gross" "Gross" "wf-num"}}
+                    {{sortLink "net" "Net" "wf-num"}}
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {{#each items}}
+                    <tr>
+                      <td>
+                        {{employeeName}}
+                        {{#unless configurationComplete}}<div><span class="wf-badge wf-badge-wine">incomplete</span></div>{{/unless}}
+                      </td>
+                      <td>{{employeeNo}}</td>
+                      <td>{{titleCase payType}}</td>
+                      <td class="wf-num">{{#if baseRate}}{{formatMoney baseRate}}{{else}}—{{/if}}</td>
+                      <td class="wf-num">{{daysWorked}}</td>
+                      <td class="wf-num">{{hoursWorked}}</td>
+                      <td class="wf-num">{{overtimeMinutes}}</td>
+                      <td class="wf-num">{{lateMinutes}}</td>
+                      <td class="wf-num">{{absentDays}}</td>
+                      <td class="wf-num">{{formatMoney basicPay}}</td>
+                      <td class="wf-num">{{formatMoney overtimePay}}</td>
+                      <td class="wf-num">{{formatMoney allowancesTotal}}</td>
+                      <td class="wf-num">{{formatMoney deductionsTotal}}</td>
+                      <td class="wf-num">{{formatMoney grossPay}}</td>
+                      <td class="wf-num"><strong>{{formatMoney netPay}}</strong></td>
+                      <td>
+                        <a class="wf-btn wf-btn-sm wf-btn-ghost" href="/hr/payroll/{{../period.id}}/payslips/{{id}}">Payslip</a>
+                        {{#if ../canUpdate}}
+                          <details style="margin-top:8px">
+                            <summary class="wf-btn wf-btn-sm wf-btn-ghost">Adjust</summary>
+                            {{#if adjustments.length}}
+                              <ul class="wf-small" style="padding-left:16px;margin:8px 0">
+                                {{#each adjustments}}
+                                  <li>
+                                    {{titleCase kind}} · {{label}} · {{formatMoney amount}}
+                                    <form method="POST" action="/hr/payroll/{{../../period.id}}/adjustments/{{id}}/remove" style="display:inline">
+                                      <input type="hidden" name="_csrf" value="{{../../csrfToken}}">
+                                      <button class="wf-btn wf-btn-sm wf-btn-ghost" type="submit">remove</button>
+                                    </form>
+                                  </li>
+                                {{/each}}
+                              </ul>
+                            {{/if}}
+                            <form method="POST" action="/hr/payroll/{{../period.id}}/adjustments" style="margin-top:8px;min-width:240px">
+                              <input type="hidden" name="_csrf" value="{{../csrfToken}}">
+                              <input type="hidden" name="itemId" value="{{id}}">
+                              <div class="wf-field">
+                                <label>Kind</label>
+                                <select class="wf-select" name="kind">
+                                  <option value="allowance">Allowance</option>
+                                  <option value="deduction">Deduction</option>
+                                </select>
+                              </div>
+                              <div class="wf-field"><label>Label</label><input class="wf-input" type="text" name="label" maxlength="120" required></div>
+                              <div class="wf-field"><label>Amount</label><input class="wf-input" type="number" name="amount" min="0.01" step="0.01" required></div>
+                              <div class="wf-field"><label>Note</label><input class="wf-input" type="text" name="note" maxlength="255"></div>
+                              <button class="wf-btn wf-btn-sm wf-btn-primary" type="submit">Save adjustment</button>
+                            </form>
+                          </details>
+                        {{/if}}
+                      </td>
+                    </tr>
+                    {{#if warningList.length}}
+                      <tr>
+                        <td colspan="16" class="wf-small wf-text-danger">
+                          {{#each warningList}}⚠ {{this}} {{/each}}
+                        </td>
+                      </tr>
+                    {{/if}}
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+          {{else}}
+            <div class="wf-table-empty">
+              No payroll lines yet.{{#if canUpdate}} Generate them from stored attendance.{{/if}}
+            </div>
+          {{/if}}
+        </section>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

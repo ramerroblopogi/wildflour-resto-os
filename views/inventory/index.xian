@@ -83,7 +83,15 @@
             <div class="wf-table-wrap">
               <table class="wf-table">
                 <thead>
-                  <tr><th>Item</th><th>Category</th><th class="wf-num">On hand</th><th class="wf-num">Reorder at</th><th class="wf-num">Unit cost</th><th>Status</th><th></th></tr>
+                  <tr>
+                    {{sortLink "name" "Item"}}
+                    {{sortLink "category" "Category"}}
+                    {{sortLink "quantity" "On hand" "wf-num"}}
+                    {{sortLink "reorder" "Reorder at" "wf-num"}}
+                    {{sortLink "cost" "Unit cost" "wf-num"}}
+                    <th>Status</th>
+                    <th></th>
+                  </tr>
                 </thead>
                 <tbody>
                   {{#each items}}

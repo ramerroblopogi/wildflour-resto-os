@@ -48,6 +48,44 @@ export const Attendance = sequelize.define(
       field: "worked_minutes",
       allowNull: true,
     },
+    breakStartedAt: {
+      type: DataTypes.DATE,
+      field: "break_started_at",
+      allowNull: true,
+    },
+    breakEndedAt: {
+      type: DataTypes.DATE,
+      field: "break_ended_at",
+      allowNull: true,
+    },
+    breakMinutes: {
+      type: DataTypes.INTEGER.UNSIGNED,
+      field: "break_minutes",
+      allowNull: false,
+      defaultValue: 0,
+    },
+    overtimeMinutes: {
+      type: DataTypes.INTEGER.UNSIGNED,
+      field: "overtime_minutes",
+      allowNull: false,
+      defaultValue: 0,
+    },
+    isCorrected: {
+      type: DataTypes.BOOLEAN,
+      field: "is_corrected",
+      allowNull: false,
+      defaultValue: false,
+    },
+    correctedBy: {
+      type: DataTypes.INTEGER,
+      field: "corrected_by",
+      allowNull: true,
+    },
+    correctionReason: {
+      type: DataTypes.STRING(255),
+      field: "correction_reason",
+      allowNull: true,
+    },
   },
   {
     tableName: "attendance",

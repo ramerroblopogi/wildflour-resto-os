@@ -61,11 +61,11 @@ test("seeder is idempotent and preserves the role matrix", async () => {
   expect(await RolePermission.count()).toBe(permissionsBefore);
 });
 
-test("all five system roles have module permissions", async () => {
+test("all six system roles have module permissions", async () => {
   const roles = await Role.findAll({
     include: [{ model: RolePermission, as: "permissions" }],
   });
-  expect(roles).toHaveLength(5);
+  expect(roles).toHaveLength(6);
 
   for (const role of roles) {
     expect(role.permissions.length).toBeGreaterThan(0);
@@ -82,6 +82,13 @@ test("all five system roles have module permissions", async () => {
       "pos",
       "reports",
       "reservations",
+      "payroll",
+      "kitchen",
     ])
+  );
+
+  const kitchen = roles.find((role) => role.slug === "kitchen_staff");
+  expect(kitchen.permissions.map((permission) => permission.module).sort()).toEqual(
+    ["dashboard", "kitchen"]
   );
 });

@@ -23,11 +23,16 @@ const MODULES = [
   "pos",
   "reports",
   "reservations",
+  "payroll",
+  "kitchen",
 ];
 
 /**
- * Exactly five active roles. `manager` was retired in migration 007; its
- * approval duties now belong to Admin. Slugs for host/cashier stay stable.
+ * Exactly six active roles. `manager` was retired in migration 007; its
+ * approval duties now belong to Admin. Slugs for host/cashier stay stable, and
+ * migration 014 adds Kitchen Staff. This seed runs after every migration on a
+ * fresh database, so the new payroll/kitchen grants live here as well as in 014
+ * (which covers databases that already have roles).
  */
 const ROLE_DEFINITIONS = [
   {
@@ -43,6 +48,7 @@ const ROLE_DEFINITIONS = [
     permissions: {
       dashboard: VIEW,
       hr: FULL,
+      payroll: FULL,
       reports: VIEW,
     },
   },
@@ -63,6 +69,7 @@ const ROLE_DEFINITIONS = [
     description: "POS orders, payments, receipts and cashier shifts.",
     permissions: {
       dashboard: VIEW,
+      kitchen: VIEW,
       pos: VIEW_CREATE_UPDATE,
       reports: VIEW,
       reservations: VIEW,
@@ -77,6 +84,16 @@ const ROLE_DEFINITIONS = [
       pos: VIEW,
       reports: VIEW,
       reservations: FULL,
+    },
+  },
+  {
+    slug: "kitchen_staff",
+    name: "Kitchen Staff",
+    description:
+      "Kitchen display and food preparation only. No HR, payroll or settings access.",
+    permissions: {
+      dashboard: VIEW,
+      kitchen: FULL,
     },
   },
 ];

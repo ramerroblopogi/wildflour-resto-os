@@ -192,6 +192,94 @@
           </section>
         {{/if}}
 
+        {{#if attendance}}
+          <section class="wf-card" style="margin-top:20px" aria-label="Individual attendance overview" data-auto-refresh="60">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">Individual attendance</h2>
+                <p class="wf-card-sub">
+                  {{formatDate attendance.date}} · {{attendance.summary.totalEmployees}} employee(s) ·
+                  refresh every 60 s while this tab is visible
+                </p>
+              </div>
+              <form method="GET" action="/dashboard" class="wf-actions" style="flex-wrap:wrap">
+                <input class="wf-input" type="date" name="date" value="{{attendance.date}}" aria-label="Attendance date">
+                <input class="wf-input" type="search" name="attQ" placeholder="Search employee" value="{{attendance.filters.q}}" aria-label="Search employee" style="max-width:180px">
+                <select class="wf-select" name="attStatus" aria-label="Filter by attendance status">
+                  <option value="">Any status</option>
+                  {{#each attendance.statuses}}
+                    <option value="{{this}}" {{#if (eq this ../attendance.filters.status)}}selected{{/if}}>{{titleCase this}}</option>
+                  {{/each}}
+                </select>
+                <select class="wf-select" name="attDept" aria-label="Filter by department">
+                  <option value="">All departments</option>
+                  {{#each attendance.departments}}
+                    <option value="{{id}}" {{#if (eq id ../attendance.filters.departmentId)}}selected{{/if}}>{{name}}</option>
+                  {{/each}}
+                </select>
+                <button class="wf-btn wf-btn-sm wf-btn-secondary" type="submit">Apply</button>
+                <a class="wf-btn wf-btn-sm wf-btn-ghost" href="/dashboard">Reset</a>
+              </form>
+            </div>
+
+            <div class="wf-kpi-grid" style="grid-template-columns:repeat(6,minmax(0,1fr))">
+              <article class="wf-kpi"><div class="wf-kpi-label">Total employees</div><div class="wf-kpi-value">{{attendance.summary.totalEmployees}}</div></article>
+              <article class="wf-kpi"><div class="wf-kpi-label">Present</div><div class="wf-kpi-value">{{attendance.summary.present}}</div></article>
+              <article class="wf-kpi"><div class="wf-kpi-label">Late</div><div class="wf-kpi-value">{{attendance.summary.late}}</div></article>
+              <article class="wf-kpi"><div class="wf-kpi-label">Absent</div><div class="wf-kpi-value">{{attendance.summary.absent}}</div></article>
+              <article class="wf-kpi"><div class="wf-kpi-label">Not yet timed in</div><div class="wf-kpi-value">{{attendance.summary.notYetTimedIn}}</div></article>
+              <article class="wf-kpi"><div class="wf-kpi-label">On break</div><div class="wf-kpi-value">{{attendance.summary.onBreak}}</div><div class="wf-kpi-note">{{attendance.summary.onLeave}} on approved leave</div></article>
+            </div>
+
+            {{#if attendance.rows.length}}
+              <div class="wf-table-wrap">
+                <table class="wf-table">
+                  <thead>
+                    <tr>
+                      {{sortLink "employeeNo" "Employee ID"}}
+                      {{sortLink "employee" "Employee name"}}
+                      {{sortLink "department" "Department / position"}}
+                      {{sortLink "timeIn" "Time in"}}
+                      <th>Time out</th>
+                      {{sortLink "worked" "Working hours" "wf-num"}}
+                      {{sortLink "status" "Attendance status"}}
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {{#each attendance.rows}}
+                      <tr>
+                        <td><code>{{employee.employeeNo}}</code></td>
+                        <td><a href="/hr/employees/{{employee.id}}">{{employee.firstName}} {{employee.lastName}}</a></td>
+                        <td>
+                          {{#if employee.department}}{{employee.department.name}}{{else}}<span class="wf-muted wf-small">No department</span>{{/if}}
+                          {{#if employee.position}}<div class="wf-muted wf-small">{{employee.position.title}}</div>{{/if}}
+                        </td>
+                        <td>{{#if timeIn}}{{formatDateTime timeIn}}{{else}}—{{/if}}</td>
+                        <td>{{#if timeOut}}{{formatDateTime timeOut}}{{else}}—{{/if}}</td>
+                        <td class="wf-num">{{#if workedMinutes}}{{workedMinutes}} min{{else}}—{{/if}}</td>
+                        <td>
+                          <span class="wf-badge {{#if (eq status "present")}}wf-badge-sage{{else}}{{#if (eq status "late")}}wf-badge-amber{{else}}{{#if (eq status "on_break")}}wf-badge-amber{{else}}{{#if (eq status "absent")}}wf-badge-wine{{else}}{{#if (eq status "on_leave")}}wf-badge-info{{else}}wf-badge-neutral{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}">
+                            {{titleCase status}}
+                          </span>
+                          {{#if record.isCorrected}}<span class="wf-badge wf-badge-neutral">corrected</span>{{/if}}
+                        </td>
+                        <td>
+                          <a class="wf-btn wf-btn-sm wf-btn-ghost" href="/hr/attendance?employeeId={{employee.id}}&from={{attendance.date}}&to={{attendance.date}}">Details</a>
+                        </td>
+                      </tr>
+                    {{/each}}
+                  </tbody>
+                </table>
+              </div>
+            {{else}}
+              <div class="wf-table-empty">
+                No attendance records match these filters on {{formatDate attendance.date}}. Try a different date, search, or status.
+              </div>
+            {{/if}}
+          </section>
+        {{/if}}
+
         <section class="wf-card" style="margin-top:20px">
           <div class="wf-card-head">
             <div>

@@ -118,6 +118,7 @@ export async function listItems({
   status = "",
   page = 1,
   pageSize = 25,
+  order = null,
 } = {}) {
   const where = {};
   if (search) {
@@ -156,10 +157,13 @@ export async function listItems({
       { model: InventoryCategory, as: "category", attributes: ["id", "name"] },
       { model: Supplier, as: "supplier", attributes: ["id", "name"] },
     ],
-    order: [
-      ["is_active", "DESC"],
-      ["name", "ASC"],
-    ],
+    order:
+      order && order.length
+        ? [...order, ["id", "ASC"]]
+        : [
+            ["is_active", "DESC"],
+            ["name", "ASC"],
+          ],
     limit,
     offset: (safePage - 1) * limit,
   });

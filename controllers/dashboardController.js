@@ -13,11 +13,14 @@ import {
   RestaurantTable,
   Attendance,
   LeaveRequest,
+  Department,
 } from "../models/index.js";
 import { can } from "../middleware/auth.js";
 import { inventorySummary } from "../services/inventoryService.js";
 import { manilaDate } from "../services/sequenceService.js";
 import { localDate } from "../services/hrTime.js";
+import { attendanceRoster } from "../services/attendanceService.js";
+import { buildSort } from "../services/sorting.js";
 import { round2 } from "../services/pricingService.js";
 
 function todayRange() {
@@ -175,6 +178,56 @@ export const index = async (req, res) => {
       }
     : null;
 
+  /* Individual attendance overview — Admin and HR Staff only. No salary data. */
+  let attendanceOverview = null;
+  if (allowed.hr) {
+    const requested = String(req.query.date || "");
+    const attDate = /^\d{4}-\d{2}-\d{2}$/.test(requested) ? requested : localDate();
+    const attSort = buildSort({
+      basePath: "/dashboard",
+      query: req.query,
+      allowed: {
+        employee: { order: () => [] },
+        employeeNo: { order: () => [] },
+        department: { order: () => [] },
+        timeIn: { order: () => [] },
+        status: { order: () => [] },
+        worked: { order: () => [] },
+      },
+      defaultKey: "employee",
+      defaultDir: "asc",
+    });
+    const roster = await attendanceRoster({
+      date: attDate,
+      search: req.query.attQ || "",
+      status: req.query.attStatus || "",
+      departmentId: req.query.attDept || null,
+      sort: { key: attSort.key, dir: attSort.dir },
+    });
+    attendanceOverview = {
+      ...roster,
+      sort: attSort,
+      filters: {
+        q: req.query.attQ || "",
+        status: req.query.attStatus || "",
+        departmentId: req.query.attDept || "",
+      },
+      departments: await Department.findAll({
+        attributes: ["id", "name"],
+        order: [["name", "ASC"]],
+      }),
+      statuses: [
+        "present",
+        "late",
+        "on_break",
+        "half_day",
+        "absent",
+        "on_leave",
+        "not_yet",
+      ],
+    };
+  }
+
   return res.render("dashboard", {
     title: "Dashboard",
     allowed,
@@ -185,6 +238,8 @@ export const index = async (req, res) => {
     reservations,
     migrations,
     recentAudit,
+    attendance: attendanceOverview,
+    sort: attendanceOverview ? attendanceOverview.sort : null,
     account: {
       name: user.name,
       email: user.email,

@@ -1,0 +1,135 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Payslip</span>
+            <h1 class="wf-page-title">{{item.employeeName}}</h1>
+            <p class="wf-page-sub">{{period.code}} · {{formatDate period.periodStart}} → {{formatDate period.periodEnd}}{{#if period.payDate}} · pay date {{formatDate period.payDate}}{{/if}}</p>
+          </div>
+          <div class="wf-actions">
+            <span class="wf-badge {{#if (eq period.status "paid")}}wf-badge-sage{{else}}{{#if (eq period.status "approved")}}wf-badge-info{{else}}wf-badge-amber{{/if}}{{/if}}">{{titleCase period.status}}</span>
+            <button class="wf-btn wf-btn-secondary" type="button" onclick="window.print()">Print / save as PDF</button>
+            <a class="wf-btn wf-btn-ghost" href="/hr/payroll/{{period.id}}">Back to period</a>
+          </div>
+        </div>
+
+        {{#unless (eq period.status "approved")}}
+          {{#unless (eq period.status "paid")}}
+            <div class="wf-alert wf-alert-disclaimer" style="margin-bottom:16px">
+              <span aria-hidden="true">!</span>
+              <span>This payroll is not approved yet, so these figures are provisional.</span>
+            </div>
+          {{/unless}}
+        {{/unless}}
+
+        <div class="wf-grid-2">
+          <section class="wf-card">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">Employee</h2>
+                <p class="wf-card-sub">Snapshot captured for this period</p>
+              </div>
+            </div>
+            <div class="wf-meta-list">
+              <div class="wf-meta-row"><span class="wf-meta-label">Employee no</span><span class="wf-meta-value">{{item.employeeNo}}</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Pay basis</span><span class="wf-meta-value">{{titleCase item.payType}} · {{#if item.baseRate}}{{formatMoney item.baseRate}}{{else}}no rate configured{{/if}}</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Days worked</span><span class="wf-meta-value">{{item.daysWorked}}</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Hours worked</span><span class="wf-meta-value">{{item.hoursWorked}}</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Overtime</span><span class="wf-meta-value">{{item.overtimeMinutes}} min</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Late</span><span class="wf-meta-value">{{item.lateMinutes}} min</span></div>
+              <div class="wf-meta-row"><span class="wf-meta-label">Absences</span><span class="wf-meta-value">{{item.absentDays}} day(s)</span></div>
+            </div>
+          </section>
+
+          <section class="wf-card">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">Pay summary</h2>
+                <p class="wf-card-sub">Gross, deductions and net for this period</p>
+              </div>
+            </div>
+            <dl class="wf-pos-totals">
+              <div><dt>Basic pay</dt><dd>{{formatMoney item.basicPay}}</dd></div>
+              <div><dt>Overtime pay</dt><dd>{{formatMoney item.overtimePay}}</dd></div>
+              <div><dt>Allowances</dt><dd>{{formatMoney item.allowancesTotal}}</dd></div>
+              <div><dt>Gross pay</dt><dd><strong>{{formatMoney item.grossPay}}</strong></dd></div>
+              <div><dt>Deductions</dt><dd>−{{formatMoney item.deductionsTotal}}</dd></div>
+              <div class="wf-pos-total-row"><dt>Net pay</dt><dd>{{formatMoney item.netPay}}</dd></div>
+            </dl>
+            {{#if snapshot.frozen}}
+              <p class="wf-muted wf-small" style="margin-top:12px">Frozen on approval; later attendance edits do not change these amounts.</p>
+            {{/if}}
+          </section>
+        </div>
+
+        <section class="wf-card" style="margin-top:20px">
+          <div class="wf-card-head">
+            <div>
+              <h2 class="wf-card-title">Adjustments</h2>
+              <p class="wf-card-sub">Allowances and deductions entered by HR</p>
+            </div>
+          </div>
+          {{#if adjustments.length}}
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead><tr><th>Kind</th><th>Label</th><th>Note</th><th class="wf-num">Amount</th></tr></thead>
+                <tbody>
+                  {{#each adjustments}}
+                    <tr>
+                      <td>{{titleCase kind}}</td>
+                      <td>{{label}}</td>
+                      <td>{{#if note}}{{note}}{{else}}—{{/if}}</td>
+                      <td class="wf-num">{{formatMoney amount}}</td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+          {{else}}
+            <div class="wf-table-empty">No manual adjustment on this line.</div>
+          {{/if}}
+        </section>
+
+        <section class="wf-card" style="margin-top:20px">
+          <div class="wf-card-head">
+            <div>
+              <h2 class="wf-card-title">Recent payroll history</h2>
+              <p class="wf-card-sub">Approved and paid periods only</p>
+            </div>
+          </div>
+          {{#if history.length}}
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead><tr><th>Period</th><th>Status</th><th class="wf-num">Gross</th><th class="wf-num">Net</th><th></th></tr></thead>
+                <tbody>
+                  {{#each history}}
+                    <tr>
+                      <td>{{period.code}}<div class="wf-muted wf-small">{{formatDate period.periodStart}} → {{formatDate period.periodEnd}}</div></td>
+                      <td>{{titleCase period.status}}</td>
+                      <td class="wf-num">{{formatMoney grossPay}}</td>
+                      <td class="wf-num">{{formatMoney netPay}}</td>
+                      <td><a class="wf-btn wf-btn-sm wf-btn-ghost" href="/hr/payroll/{{periodId}}/payslips/{{id}}">Payslip</a></td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+          {{else}}
+            <div class="wf-table-empty">No previous approved payroll for this employee.</div>
+          {{/if}}
+        </section>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

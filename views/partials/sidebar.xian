@@ -37,6 +37,20 @@
       {{/if}}
     </div>
 
+    {{#if (can "kitchen" "view")}}
+      <div class="wf-nav-group">
+        <div class="wf-nav-label">Kitchen</div>
+        <a class="wf-nav-item {{#if (eq currentPath "/kitchen")}}is-active{{/if}}" href="/kitchen">
+          <span class="wf-nav-icon"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M6 20V9h12v11"/><path d="M9 9V5h6v4"/><path d="M9 13h6"/></svg></span>
+          Kitchen display
+        </a>
+        <a class="wf-nav-item {{#if (eq currentPath "/kitchen/history")}}is-active{{/if}}" href="/kitchen/history">
+          <span class="wf-nav-icon"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg></span>
+          Completed tickets
+        </a>
+      </div>
+    {{/if}}
+
     {{#if (can "hr" "view")}}
       <div class="wf-nav-group">
         <div class="wf-nav-label">Human resources</div>
@@ -52,6 +66,12 @@
           <span class="wf-nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
           Attendance
         </a>
+        {{#if (can "payroll" "view")}}
+          <a class="wf-nav-item {{#if (eq currentPath "/hr/payroll")}}is-active{{/if}}" href="/hr/payroll">
+            <span class="wf-nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M7 9v6M17 9v6"/></svg></span>
+            Payroll
+          </a>
+        {{/if}}
         <a class="wf-nav-item {{#if (eq currentPath "/hr/shifts/schedule")}}is-active{{/if}}" href="/hr/shifts/schedule">
           <span class="wf-nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg></span>
           Schedule
@@ -138,7 +158,7 @@
 
   <div class="wf-sidebar-foot">
     Resto OS v1.0<br>
-    Admin · HR · Inventory · POS · Reservations
+    Admin · HR · Payroll · Inventory · POS · Reservations · Kitchen
   </div>
 </aside>
 <div class="wf-sidebar-scrim" data-sidebar-scrim></div>

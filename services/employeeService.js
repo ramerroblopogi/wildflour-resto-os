@@ -371,6 +371,7 @@ export async function listEmployees({
   status = "",
   page = 1,
   pageSize = EMPLOYEE_PAGE_SIZE,
+  order = null,
 } = {}) {
   const where = {};
   const search = trimString(q);
@@ -402,10 +403,13 @@ export async function listEmployees({
         required: false,
       },
     ],
-    order: [
-      ["lastName", "ASC"],
-      ["firstName", "ASC"],
-    ],
+    order:
+      order && order.length
+        ? [...order, ["id", "ASC"]]
+        : [
+            ["lastName", "ASC"],
+            ["firstName", "ASC"],
+          ],
     limit: size,
     offset: (safePage - 1) * size,
     distinct: true,

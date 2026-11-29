@@ -32,12 +32,13 @@
               <table class="wf-table">
                 <thead>
                   <tr>
-                    <th>Code</th>
-                    <th>Guest</th>
-                    <th>Party</th>
-                    <th>Date &amp; Time</th>
+                    {{sortLink "code" "Code"}}
+                    {{sortLink "guest" "Guest"}}
+                    {{sortLink "party" "Party" "wf-num"}}
+                    {{sortLink "date" "Date"}}
+                    {{sortLink "time" "Time"}}
                     <th>Tables</th>
-                    <th>Status</th>
+                    {{sortLink "status" "Status"}}
                     <th>Actions</th>
                   </tr>
                 </thead>
@@ -55,9 +56,10 @@
                         {{/if}}
                       </td>
                       <td>{{partySize}}</td>
+                      <td>{{formatDate reservationDate}}</td>
                       <td>
-                        {{reservationDate}} at {{reservationTime}}
-                        {{#if durationMinutes}} ({{durationMinutes}} min){{/if}}
+                        {{formatTime reservationTime}}
+                        {{#if durationMinutes}}<div class="wf-muted wf-small">{{durationMinutes}} min</div>{{/if}}
                       </td>
                       <td>
                         {{#each tableAssignments}}

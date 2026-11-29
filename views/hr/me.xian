@@ -59,6 +59,13 @@
                 <span class="wf-meta-value">{{#if attendance.today}}{{attendance.today.lateMinutes}} min{{else}}—{{/if}}</span>
               </div>
               <div class="wf-meta-row">
+                <span class="wf-meta-label">Break today</span>
+                <span class="wf-meta-value">
+                  {{#if attendance.today}}{{attendance.today.breakMinutes}} min{{else}}—{{/if}}
+                  {{#if attendance.today.breakStartedAt}}{{#unless attendance.today.breakEndedAt}} · on break now{{/unless}}{{/if}}
+                </span>
+              </div>
+              <div class="wf-meta-row">
                 <span class="wf-meta-label">Worked</span>
                 <span class="wf-meta-value">{{#if attendance.today.workedMinutes}}{{attendance.today.workedMinutes}} min{{else}}—{{/if}}</span>
               </div>
@@ -73,6 +80,24 @@
               {{/unless}}
               {{#if attendance.today.timeIn}}
                 {{#unless attendance.today.timeOut}}
+                  {{#if attendance.today.breakStartedAt}}
+                    {{#unless attendance.today.breakEndedAt}}
+                      <form method="POST" action="/hr/attendance/break/end">
+                        <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                        <button class="wf-btn wf-btn-primary" type="submit">End break</button>
+                      </form>
+                    {{else}}
+                      <form method="POST" action="/hr/attendance/break/start">
+                        <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                        <button class="wf-btn wf-btn-ghost" type="submit">Start break</button>
+                      </form>
+                    {{/unless}}
+                  {{else}}
+                    <form method="POST" action="/hr/attendance/break/start">
+                      <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                      <button class="wf-btn wf-btn-ghost" type="submit">Start break</button>
+                    </form>
+                  {{/if}}
                   <form method="POST" action="/hr/attendance/clock-out">
                     <input type="hidden" name="_csrf" value="{{csrfToken}}">
                     <button class="wf-btn wf-btn-secondary" type="submit">Clock out</button>

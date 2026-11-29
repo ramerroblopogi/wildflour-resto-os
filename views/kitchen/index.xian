@@ -1,0 +1,216 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Back of house</span>
+            <h1 class="wf-page-title">{{#if (eq scope "history")}}Kitchen history{{else}}Kitchen display{{/if}}</h1>
+            <p class="wf-page-sub">
+              {{#if (eq scope "history")}}
+                Completed and cancelled tickets
+              {{else}}
+                Live tickets from the POS · updates without a page reload
+              {{/if}}
+            </p>
+          </div>
+          <div class="wf-actions">
+            <a class="wf-btn wf-btn-sm {{#if (eq scope "active")}}wf-btn-primary{{else}}wf-btn-secondary{{/if}}" href="/kitchen">Active</a>
+            <a class="wf-btn wf-btn-sm {{#if (eq scope "history")}}wf-btn-primary{{else}}wf-btn-secondary{{/if}}" href="/kitchen/history">History</a>
+            {{#if (eq scope "active")}}
+              <span class="wf-badge wf-badge-info" data-kitchen-live>live</span>
+            {{/if}}
+          </div>
+        </div>
+
+        <section class="wf-card" style="margin-bottom:20px">
+          <form method="GET" action="{{#if (eq scope "history")}}/kitchen/history{{else}}/kitchen{{/if}}">
+            <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+              <div class="wf-field" style="flex:1 1 220px;margin-bottom:0">
+                <label for="kitchen-q">Order or guest</label>
+                <input class="wf-input" id="kitchen-q" name="q" type="search" placeholder="Order no or guest label" value="{{filters.q}}">
+              </div>
+              <div class="wf-field" style="flex:0 1 190px;margin-bottom:0">
+                <label for="kitchen-status">Status</label>
+                <select class="wf-select" id="kitchen-status" name="status">
+                  <option value="">Any status</option>
+                  {{#each statuses}}
+                    <option value="{{this}}" {{#if (eq this ../filters.status)}}selected{{/if}}>{{titleCase this}}</option>
+                  {{/each}}
+                </select>
+              </div>
+              <div class="wf-actions">
+                <button class="wf-btn wf-btn-primary" type="submit">Apply</button>
+                <a class="wf-btn wf-btn-ghost" href="{{#if (eq scope "history")}}/kitchen/history{{else}}/kitchen{{/if}}">Reset</a>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <section class="wf-card" {{#if (eq scope "active")}}data-auto-refresh="20"{{/if}}>
+          <div class="wf-card-head">
+            <div>
+              <h2 class="wf-card-title">Tickets</h2>
+              <p class="wf-card-sub">{{total}} ticket(s) · page {{pagination.page}} of {{pagination.pageCount}}</p>
+            </div>
+          </div>
+
+          {{#if orders.length}}
+            <div class="wf-table-wrap" style="margin-bottom:16px">
+              <table class="wf-table">
+                <thead>
+                  <tr>
+                    {{sortLink "orderNo" "Order"}}
+                    {{sortLink "time" "Order time"}}
+                    {{sortLink "priority" "Priority"}}
+                    {{sortLink "status" "Kitchen status"}}
+                    {{sortLink "elapsed" "Elapsed" "wf-num"}}
+                    <th>Table / guest</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {{#each orders}}
+                    <tr>
+                      <td><a href="/pos/orders/{{id}}">{{orderNo}}</a></td>
+                      <td>{{formatDateTime created_at}}</td>
+                      <td>{{#if (eq kitchenPriority "rush")}}<span class="wf-badge wf-badge-wine">Rush</span>{{else}}<span class="wf-muted wf-small">Normal</span>{{/if}}</td>
+                      <td>
+                        <span class="wf-badge {{#if (eq kitchenStatus "ready")}}wf-badge-sage{{else}}{{#if (eq kitchenStatus "preparing")}}wf-badge-amber{{else}}{{#if (eq kitchenStatus "cancelled")}}wf-badge-wine{{else}}wf-badge-neutral{{/if}}{{/if}}{{/if}}">
+                          {{titleCase kitchenStatus}}
+                        </span>
+                      </td>
+                      <td class="wf-num">{{elapsedMinutes}} min</td>
+                      <td>{{#if table}}Table {{table.label}}{{else}}{{#if guestLabel}}{{guestLabel}}{{else}}—{{/if}}{{/if}}</td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+          {{/if}}
+
+          {{#if orders.length}}
+            <div class="wf-kitchen-grid" data-kitchen-board>
+              {{#each orders}}
+                <article class="wf-card wf-ticket" data-order-id="{{id}}" style="border-left:4px solid {{#if (eq kitchenStatus "ready")}}var(--wf-sage){{else}}{{#if (eq kitchenStatus "preparing")}}var(--wf-amber){{else}}var(--wf-line){{/if}}{{/if}}">
+                  <header style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+                    <div>
+                      <h3 class="wf-card-title" style="margin:0">{{orderNo}}</h3>
+                      <p class="wf-muted wf-small">
+                        {{formatDateTime created_at}}
+                        {{#if table}} · Table {{table.label}}{{/if}}
+                        {{#if guestLabel}} · {{guestLabel}}{{/if}}
+                      </p>
+                    </div>
+                    <div style="text-align:right">
+                      {{#if (eq kitchenPriority "rush")}}<span class="wf-badge wf-badge-wine">Rush</span>{{/if}}
+                      <span class="wf-badge {{#if (eq kitchenStatus "ready")}}wf-badge-sage{{else}}{{#if (eq kitchenStatus "preparing")}}wf-badge-amber{{else}}{{#if (eq kitchenStatus "cancelled")}}wf-badge-wine{{else}}wf-badge-neutral{{/if}}{{/if}}{{/if}}">{{titleCase kitchenStatus}}</span>
+                      <div class="wf-muted wf-small">{{elapsedMinutes}} min</div>
+                    </div>
+                  </header>
+
+                  <ul style="list-style:none;padding:0;margin:12px 0">
+                    {{#each items}}
+                      <li style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--wf-line)">
+                        <div>
+                          <span class="wf-strong">{{quantity}}× {{itemName}}</span>
+                          {{#if notes}}<div class="wf-small wf-text-danger">{{notes}}</div>{{/if}}
+                          {{#if (eq kitchenStatus "ready")}}<span class="wf-badge wf-badge-sage">ready</span>{{/if}}
+                        </div>
+                        {{#if ../../canUpdate}}
+                          {{#unless (eq kitchenStatus "ready")}}
+                            {{#unless (eq kitchenStatus "cancelled")}}
+                              <form method="POST" action="/kitchen/orders/{{../../id}}/items/{{id}}/ready">
+                                <input type="hidden" name="_csrf" value="{{../../../csrfToken}}">
+                                <button class="wf-btn wf-btn-sm wf-btn-ghost" type="submit">Ready</button>
+                              </form>
+                            {{/unless}}
+                          {{/unless}}
+                        {{/if}}
+                      </li>
+                    {{/each}}
+                  </ul>
+
+                  {{#if notes}}<p class="wf-small">Note: {{notes}}</p>{{/if}}
+                  {{#if kitchenCancelReason}}<p class="wf-small wf-text-danger">Cancelled: {{kitchenCancelReason}}</p>{{/if}}
+
+                  {{#if ../canUpdate}}
+                    <div class="wf-actions" style="flex-wrap:wrap;gap:8px">
+                      {{#if (eq kitchenStatus "pending")}}
+                        <form method="POST" action="/kitchen/orders/{{id}}/accept">
+                          <input type="hidden" name="_csrf" value="{{../csrfToken}}">
+                          <button class="wf-btn wf-btn-primary wf-btn-sm" type="submit">Accept</button>
+                        </form>
+                      {{/if}}
+                      {{#if (eq kitchenStatus "accepted")}}
+                        <form method="POST" action="/kitchen/orders/{{id}}/start">
+                          <input type="hidden" name="_csrf" value="{{../csrfToken}}">
+                          <button class="wf-btn wf-btn-primary wf-btn-sm" type="submit">Start preparing</button>
+                        </form>
+                      {{/if}}
+                      {{#if (eq kitchenStatus "preparing")}}
+                        <form method="POST" action="/kitchen/orders/{{id}}/ready">
+                          <input type="hidden" name="_csrf" value="{{../csrfToken}}">
+                          <button class="wf-btn wf-btn-primary wf-btn-sm" type="submit">Mark ready</button>
+                        </form>
+                      {{/if}}
+                      {{#if (eq kitchenStatus "ready")}}
+                        <form method="POST" action="/kitchen/orders/{{id}}/complete">
+                          <input type="hidden" name="_csrf" value="{{../csrfToken}}">
+                          <button class="wf-btn wf-btn-secondary wf-btn-sm" type="submit">Complete</button>
+                        </form>
+                      {{/if}}
+                      {{#unless (eq kitchenStatus "cancelled")}}
+                        {{#unless (eq kitchenStatus "completed")}}
+                          {{#if ../canCancel}}
+                            <details>
+                              <summary class="wf-btn wf-btn-sm wf-btn-ghost">Cancel</summary>
+                              <form method="POST" action="/kitchen/orders/{{id}}/cancel" style="margin-top:8px">
+                                <input type="hidden" name="_csrf" value="{{../csrfToken}}">
+                                <input class="wf-input" type="text" name="reason" minlength="5" maxlength="255" placeholder="Reason (required)" required>
+                                <button class="wf-btn wf-btn-sm wf-btn-wine" type="submit" style="margin-top:6px">Confirm cancel</button>
+                              </form>
+                            </details>
+                          {{/if}}
+                        {{/unless}}
+                      {{/unless}}
+                    </div>
+                  {{/if}}
+                </article>
+              {{/each}}
+            </div>
+          {{else}}
+            <div class="wf-table-empty">
+              {{#if (eq scope "history")}}No completed ticket yet.{{else}}No ticket in the kitchen right now. New POS orders appear here automatically.{{/if}}
+            </div>
+          {{/if}}
+
+          {{#if (gt pagination.pageCount 1)}}
+            <div class="wf-actions" style="margin-top:16px">
+              {{#if pagination.previous}}<a class="wf-btn wf-btn-sm wf-btn-secondary" href="{{pagination.previous}}">Previous</a>{{/if}}
+              {{#each pagination.links}}
+                <a class="wf-btn wf-btn-sm {{#if active}}wf-btn-primary{{else}}wf-btn-ghost{{/if}}" href="{{href}}">{{number}}</a>
+              {{/each}}
+              {{#if pagination.next}}<a class="wf-btn wf-btn-sm wf-btn-secondary" href="{{pagination.next}}">Next</a>{{/if}}
+            </div>
+          {{/if}}
+        </section>
+
+        <div class="wf-alert wf-alert-info" style="margin-top:20px">
+          <span aria-hidden="true">i</span>
+          <span>
+            Kitchen status changes never touch inventory. Stock is deducted once, by the POS payment flow.
+          </span>
+        </div>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

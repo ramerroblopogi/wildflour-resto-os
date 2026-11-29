@@ -1,0 +1,147 @@
+{{> head}}
+<body class="wf-body">
+  <div class="wf-shell">
+    {{> sidebar}}
+    <div class="wf-main">
+      {{> topbar}}
+
+      <main class="wf-content">
+        {{> flash}}
+        {{> hr-nav}}
+
+        <div class="wf-page-head">
+          <div>
+            <span class="wf-eyebrow">Compensation</span>
+            <h1 class="wf-page-title">Payroll</h1>
+            <p class="wf-page-sub">Attendance-based payroll with configurable rules, approval and payment history</p>
+          </div>
+        </div>
+
+        <div class="wf-alert wf-alert-info" style="margin-bottom:20px">
+          <span aria-hidden="true">i</span>
+          <span>
+            No wage, tax, SSS, PhilHealth or Pag-IBIG rate is pre-filled. Each period records the rules it used,
+            and payroll cannot be approved while a line is missing a base rate or attendance.
+          </span>
+        </div>
+
+        {{#if canCreate}}
+          <section class="wf-card" style="margin-bottom:20px">
+            <div class="wf-card-head">
+              <div>
+                <h2 class="wf-card-title">New payroll period</h2>
+                <p class="wf-card-sub">Compensation rules are captured per period and frozen on approval</p>
+              </div>
+            </div>
+            <form method="POST" action="/hr/payroll">
+              <input type="hidden" name="_csrf" value="{{csrfToken}}">
+              <div style="display:flex;gap:12px;flex-wrap:wrap">
+                <div class="wf-field">
+                  <label for="payroll-start">Period start</label>
+                  <input class="wf-input" id="payroll-start" type="date" name="periodStart" required>
+                </div>
+                <div class="wf-field">
+                  <label for="payroll-end">Period end</label>
+                  <input class="wf-input" id="payroll-end" type="date" name="periodEnd" required>
+                </div>
+                <div class="wf-field">
+                  <label for="payroll-paydate">Pay date</label>
+                  <input class="wf-input" id="payroll-paydate" type="date" name="payDate">
+                </div>
+                <div class="wf-field" style="flex:0 1 190px">
+                  <label for="payroll-hours">Hours per day</label>
+                  <input class="wf-input" id="payroll-hours" type="number" name="hoursPerDay" min="1" max="24" step="0.25" required>
+                </div>
+                <div class="wf-field" style="flex:0 1 210px">
+                  <label for="payroll-days">Working days in period</label>
+                  <input class="wf-input" id="payroll-days" type="number" name="workingDays" min="1" max="31" step="0.5" required>
+                </div>
+                <div class="wf-field" style="flex:0 1 200px">
+                  <label for="payroll-ot">Overtime multiplier</label>
+                  <input class="wf-input" id="payroll-ot" type="number" name="overtimeMultiplier" min="1" max="10" step="0.05" value="1.25" required>
+                </div>
+                <div class="wf-field" style="flex:0 1 220px">
+                  <label for="payroll-code">Code (optional)</label>
+                  <input class="wf-input" id="payroll-code" type="text" name="code" maxlength="40" placeholder="PAY-YYYY-MM-DD-YYYY-MM-DD">
+                </div>
+              </div>
+              <div class="wf-actions" style="gap:18px;margin-bottom:14px">
+                <label class="wf-check"><input type="checkbox" name="deductLate" value="1"> Deduct lateness at the hourly rate</label>
+                <label class="wf-check"><input type="checkbox" name="deductAbsences" value="1"> Deduct derived absences at the daily rate</label>
+              </div>
+              <button class="wf-btn wf-btn-primary" type="submit">Create draft</button>
+            </form>
+          </section>
+        {{/if}}
+
+        <section class="wf-card">
+          <div class="wf-card-head">
+            <div>
+              <h2 class="wf-card-title">Payroll periods</h2>
+              <p class="wf-card-sub">{{total}} period(s) · page {{pagination.page}} of {{pagination.pageCount}}</p>
+            </div>
+            <form method="GET" action="/hr/payroll" class="wf-actions">
+              <select class="wf-select" name="status" aria-label="Filter by status">
+                <option value="">Any status</option>
+                {{#each statuses}}
+                  <option value="{{this}}" {{#if (eq this ../filters.status)}}selected{{/if}}>{{titleCase this}}</option>
+                {{/each}}
+              </select>
+              <button class="wf-btn wf-btn-secondary wf-btn-sm" type="submit">Filter</button>
+            </form>
+          </div>
+
+          {{#if periods.length}}
+            <div class="wf-table-wrap">
+              <table class="wf-table">
+                <thead>
+                  <tr>
+                    {{sortLink "code" "Code"}}
+                    {{sortLink "periodStart" "Period start"}}
+                    {{sortLink "periodEnd" "Period end"}}
+                    {{sortLink "status" "Status"}}
+                    {{sortLink "gross" "Gross" "wf-num"}}
+                    {{sortLink "net" "Net" "wf-num"}}
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {{#each periods}}
+                    <tr>
+                      <td><a href="/hr/payroll/{{id}}">{{code}}</a>{{#if label}}<div class="wf-muted wf-small">{{label}}</div>{{/if}}</td>
+                      <td>{{formatDate periodStart}}</td>
+                      <td>{{formatDate periodEnd}}</td>
+                      <td>
+                        <span class="wf-badge {{#if (eq status "paid")}}wf-badge-sage{{else}}{{#if (eq status "approved")}}wf-badge-info{{else}}{{#if (eq status "pending_approval")}}wf-badge-amber{{else}}wf-badge-neutral{{/if}}{{/if}}{{/if}}">
+                          {{titleCase status}}
+                        </span>
+                      </td>
+                      <td class="wf-num">{{formatMoney totalGross}}</td>
+                      <td class="wf-num">{{formatMoney totalNet}}</td>
+                      <td><a class="wf-btn wf-btn-sm wf-btn-ghost" href="/hr/payroll/{{id}}">Open</a></td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+
+            {{#if (gt pagination.pageCount 1)}}
+              <div class="wf-actions" style="margin-top:16px">
+                {{#if pagination.previous}}<a class="wf-btn wf-btn-sm wf-btn-secondary" href="{{pagination.previous}}">Previous</a>{{/if}}
+                {{#each pagination.links}}
+                  <a class="wf-btn wf-btn-sm {{#if active}}wf-btn-primary{{else}}wf-btn-ghost{{/if}}" href="{{href}}">{{number}}</a>
+                {{/each}}
+                {{#if pagination.next}}<a class="wf-btn wf-btn-sm wf-btn-secondary" href="{{pagination.next}}">Next</a>{{/if}}
+              </div>
+            {{/if}}
+          {{else}}
+            <div class="wf-table-empty">No payroll period yet.{{#if canCreate}} Create one above to begin.{{/if}}</div>
+          {{/if}}
+        </section>
+      </main>
+
+      {{> footer}}
+    </div>
+  </div>
+</body>
+</html>

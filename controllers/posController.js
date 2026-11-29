@@ -1,3 +1,4 @@
+import { buildSort } from "../services/sorting.js";
 import crypto from "node:crypto";
 import { Op } from "sequelize";
 import {
@@ -247,6 +248,22 @@ export const orders = async (req, res) => {
     where.created_at = { [Op.between]: [from, to] };
   }
 
+  const sort = buildSort({
+    basePath: "/pos/orders",
+    query: req.query,
+    allowed: {
+      orderNo: { order: (dir) => [["orderNo", dir.toUpperCase()]] },
+      created: { order: (dir) => [["created_at", dir.toUpperCase()]] },
+      type: { order: (dir) => [["orderType", dir.toUpperCase()]] },
+      cashier: { order: (dir) => [["cashier", "lastName", dir.toUpperCase()]] },
+      total: { order: (dir) => [["total", dir.toUpperCase()]] },
+      status: { order: (dir) => [["status", dir.toUpperCase()]] },
+      kitchen: { order: (dir) => [["kitchenStatus", dir.toUpperCase()]] },
+    },
+    defaultKey: "created",
+    defaultDir: "desc",
+  });
+
   const rows = await PosOrder.findAll({
     where,
     include: [
@@ -254,13 +271,14 @@ export const orders = async (req, res) => {
       { model: RestaurantTable, as: "table", attributes: ["label"] },
       { model: PosReceipt, as: "receipt", attributes: ["receiptNo"] },
     ],
-    order: [["created_at", "DESC"]],
+    order: sort.order,
     limit: 100,
   });
 
   return res.render("pos/orders", {
     title: "Order history",
     orders: rows,
+    sort,
     filters: {
       q: req.query.q || "",
       status: req.query.status || "",

@@ -125,6 +125,60 @@ export const PosOrder = sequelize.define(
       defaultValue: "none",
     },
     createdBy: { type: DataTypes.INTEGER, field: "created_by", allowNull: true },
+    kitchenStatus: {
+      type: DataTypes.ENUM(
+        "pending",
+        "accepted",
+        "preparing",
+        "ready",
+        "completed",
+        "cancelled"
+      ),
+      field: "kitchen_status",
+      allowNull: false,
+      defaultValue: "pending",
+    },
+    kitchenPriority: {
+      type: DataTypes.ENUM("normal", "rush"),
+      field: "kitchen_priority",
+      allowNull: false,
+      defaultValue: "normal",
+    },
+    kitchenAcceptedAt: {
+      type: DataTypes.DATE,
+      field: "kitchen_accepted_at",
+      allowNull: true,
+    },
+    kitchenStartedAt: {
+      type: DataTypes.DATE,
+      field: "kitchen_started_at",
+      allowNull: true,
+    },
+    kitchenReadyAt: {
+      type: DataTypes.DATE,
+      field: "kitchen_ready_at",
+      allowNull: true,
+    },
+    kitchenCompletedAt: {
+      type: DataTypes.DATE,
+      field: "kitchen_completed_at",
+      allowNull: true,
+    },
+    kitchenCancelledAt: {
+      type: DataTypes.DATE,
+      field: "kitchen_cancelled_at",
+      allowNull: true,
+    },
+    kitchenCancelledBy: {
+      type: DataTypes.INTEGER,
+      field: "kitchen_cancelled_by",
+      allowNull: true,
+    },
+    kitchenCancelReason: {
+      type: DataTypes.STRING(255),
+      field: "kitchen_cancel_reason",
+      allowNull: true,
+    },
     completedAt: { type: DataTypes.DATE, field: "completed_at", allowNull: true },
     voidedAt: { type: DataTypes.DATE, field: "voided_at", allowNull: true },
     voidReason: { type: DataTypes.STRING(255), field: "void_reason", allowNull: true },

@@ -1,3 +1,4 @@
+import { buildSort } from "../services/sorting.js";
 import { can } from "../middleware/auth.js";
 import {
   InventoryError,
@@ -58,6 +59,23 @@ function invalidate(req, res, error, { path, title, extra = {} }) {
 }
 
 export const index = async (req, res) => {
+  const sort = buildSort({
+    basePath: "/inventory",
+    query: req.query,
+    allowed: {
+      name: { order: (dir) => [["name", dir.toUpperCase()]] },
+      sku: { order: (dir) => [["sku", dir.toUpperCase()]] },
+      category: { order: (dir) => [["category", "name", dir.toUpperCase()]] },
+      quantity: { order: (dir) => [["quantityOnHand", dir.toUpperCase()]] },
+      reorder: { order: (dir) => [["reorderThreshold", dir.toUpperCase()]] },
+      cost: { order: (dir) => [["unitCost", dir.toUpperCase()]] },
+      supplier: { order: (dir) => [["supplier", "name", dir.toUpperCase()]] },
+      added: { order: (dir) => [["created_at", dir.toUpperCase()]] },
+    },
+    defaultKey: "name",
+    defaultDir: "asc",
+  });
+
   const [list, summary, categories, suppliers] = await Promise.all([
     listItems({
       q: req.query.q || "",
@@ -65,6 +83,7 @@ export const index = async (req, res) => {
       status: req.query.status || "",
       page: req.query.page || 1,
       pageSize: req.query.pageSize || 25,
+      order: sort.order,
     }),
     inventorySummary(),
     listCategories(),
@@ -84,6 +103,7 @@ export const index = async (req, res) => {
       category: req.query.category || "",
       status: req.query.status || "",
     },
+    sort,
     pagination: pageLinks({
       basePath: "/inventory",
       query: req.query,

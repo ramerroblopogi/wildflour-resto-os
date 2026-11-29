@@ -64,7 +64,17 @@
             <div class="wf-table-wrap">
               <table class="wf-table">
                 <thead>
-                  <tr><th>Order</th><th>Created</th><th>Type</th><th>Cashier</th><th class="wf-num">Total</th><th>Status</th><th>Receipt</th><th></th></tr>
+                  <tr>
+                    {{sortLink "orderNo" "Order"}}
+                    {{sortLink "created" "Created"}}
+                    {{sortLink "type" "Type"}}
+                    {{sortLink "cashier" "Cashier"}}
+                    {{sortLink "total" "Total" "wf-num"}}
+                    {{sortLink "status" "Status"}}
+                    {{sortLink "kitchen" "Kitchen"}}
+                    <th>Receipt</th>
+                    <th></th>
+                  </tr>
                 </thead>
                 <tbody>
                   {{#each orders}}
@@ -79,6 +89,9 @@
                       <td class="wf-num">{{formatMoney total}}</td>
                       <td>
                         <span class="wf-badge {{#if (eq status "paid")}}wf-badge-sage{{else}}{{#if (eq status "voided")}}wf-badge-neutral{{else}}{{#if (eq status "refunded")}}wf-badge-amber{{else}}wf-badge-info{{/if}}{{/if}}{{/if}}">{{titleCase status}}</span>
+                      </td>
+                      <td>
+                        <span class="wf-badge {{#if (eq kitchenStatus "ready")}}wf-badge-sage{{else}}{{#if (eq kitchenStatus "preparing")}}wf-badge-amber{{else}}{{#if (eq kitchenStatus "cancelled")}}wf-badge-wine{{else}}wf-badge-neutral{{/if}}{{/if}}{{/if}}">{{titleCase kitchenStatus}}</span>
                       </td>
                       <td>{{#if receipt}}<code>{{receipt.receiptNo}}</code>{{else}}—{{/if}}</td>
                       <td><a class="wf-btn wf-btn-sm wf-btn-secondary" href="/pos/orders/{{id}}">Open</a></td>

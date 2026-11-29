@@ -31,6 +31,24 @@ export const PosOrderItem = sequelize.define(
       allowNull: false,
       defaultValue: true,
     },
+    kitchenStatus: {
+      type: DataTypes.ENUM(
+        "pending",
+        "accepted",
+        "preparing",
+        "ready",
+        "completed",
+        "cancelled"
+      ),
+      field: "kitchen_status",
+      allowNull: false,
+      defaultValue: "pending",
+    },
+    kitchenReadyAt: {
+      type: DataTypes.DATE,
+      field: "kitchen_ready_at",
+      allowNull: true,
+    },
   },
   {
     tableName: "pos_order_items",

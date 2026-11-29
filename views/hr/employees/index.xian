@@ -79,11 +79,11 @@
               <table class="wf-table">
                 <thead>
                   <tr>
-                    <th>Employee ID</th>
-                    <th>Name</th>
-                    <th>Department</th>
-                    <th>Position</th>
-                    <th>Status</th>
+                    {{sortLink "employeeNo" "Employee ID"}}
+                    {{sortLink "name" "Name"}}
+                    {{sortLink "department" "Department"}}
+                    {{sortLink "position" "Position"}}
+                    {{sortLink "status" "Status"}}
                     <th>Account</th>
                     <th>Actions</th>
                   </tr>

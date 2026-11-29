@@ -1,3 +1,4 @@
+import { buildSort } from "../services/sorting.js";
 import { Op } from "sequelize";
 import { can } from "../middleware/auth.js";
 import { Attendance, Shift, LeaveRequest, User } from "../models/index.js";
@@ -45,6 +46,21 @@ export const dashboard = async (req, res) => {
 export const employeeIndex = async (req, res) => {
   const { q = "", departmentId = "", positionId = "", status = "", page = "1" } = req.query;
 
+  const sort = buildSort({
+    basePath: "/hr/employees",
+    query: req.query,
+    allowed: {
+      employeeNo: { order: (dir) => [["employeeNo", dir.toUpperCase()]] },
+      name: { order: (dir) => [["lastName", dir.toUpperCase()]] },
+      department: { order: (dir) => [["department", "name", dir.toUpperCase()]] },
+      position: { order: (dir) => [["position", "title", dir.toUpperCase()]] },
+      status: { order: (dir) => [["status", dir.toUpperCase()]] },
+      hireDate: { order: (dir) => [["hireDate", dir.toUpperCase()]] },
+    },
+    defaultKey: "name",
+    defaultDir: "asc",
+  });
+
   const [list, org] = await Promise.all([
     listEmployees({
       q,
@@ -52,6 +68,7 @@ export const employeeIndex = async (req, res) => {
       positionId: optionalId(positionId),
       status,
       page,
+      order: sort.order,
     }),
     orgOptions(),
   ]);
@@ -63,6 +80,7 @@ export const employeeIndex = async (req, res) => {
     total: list.total,
     pageCount: list.pageCount,
     pageSize: list.pageSize,
+    sort,
     pagination: paginationLinks({
       basePath: "/hr/employees",
       query: req.query,

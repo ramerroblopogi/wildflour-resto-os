@@ -44,14 +44,14 @@ afterAll(async () => {
   await sequelize.close();
 });
 
-test("exactly five active roles exist and manager is retired", async () => {
+test("exactly six active roles exist and manager is retired", async () => {
   const roles = await Role.findAll({ order: [["id", "ASC"]] });
-  expect(roles).toHaveLength(5);
+  expect(roles).toHaveLength(6);
   expect(roles.map((role) => role.slug).sort()).toEqual(
-    ["administrator", "cashier", "host", "hr_staff", "inventory_staff"].sort()
+    ["administrator", "cashier", "host", "hr_staff", "inventory_staff", "kitchen_staff"].sort()
   );
   expect(roles.map((role) => role.name).sort()).toEqual(
-    ["Admin", "HR Staff", "Inventory Staff", "POS Staff", "Reservation Staff"].sort()
+    ["Admin", "HR Staff", "Inventory Staff", "Kitchen Staff", "POS Staff", "Reservation Staff"].sort()
   );
   expect(roles.find((role) => role.slug === "manager")).toBeUndefined();
 
@@ -59,7 +59,7 @@ test("exactly five active roles exist and manager is retired", async () => {
   const adminPermissions = await RolePermission.findAll({
     where: { roleId: adminRole.id },
   });
-  expect(adminPermissions).toHaveLength(7);
+  expect(adminPermissions).toHaveLength(9);
   expect(adminPermissions.every((row) => row.canView && row.canCreate && row.canUpdate && row.canDelete)).toBe(true);
 });
 

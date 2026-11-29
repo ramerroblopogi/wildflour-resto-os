@@ -288,3 +288,46 @@ exit status: 0
 professor's XianFire framework; the single unresolved item is that `index.js`
 is an extended, not verbatim, copy of his file, and it cannot be restored
 without breaking the application.
+
+## 11. Feature additions on the same framework (2026-11-29)
+
+Migration `014-attendance-payroll-kitchen.js` adds individual attendance
+completion (breaks, overtime, audited corrections), payroll periods/items/
+adjustments, the kitchen workflow columns and the sixth role, `kitchen_staff`.
+It is additive: no table is dropped, no existing row is deleted, and the
+`attendance.status` enum is untouched ("on break" and "not yet timed in" are
+derived from timestamps at read time).
+
+Framework integration is unchanged:
+
+- `index.js` is byte-identical to the version recorded in section 6 state C
+  (`c4909cb6…`); the MIT block is intact and no application wiring moved.
+- Views are still `.xian` files rendered by the same view engine and partials.
+- New pages (`views/hr/payroll/*.xian`, `views/kitchen/index.xian`) follow the
+  existing shell: `head`, `sidebar`, `topbar`, `flash`, `footer` partials.
+- Controllers still use the existing `requirePermission` middleware on every
+  route; the new `payroll` and `kitchen` modules are plain rows in
+  `role_permissions`, so the professor's routing and RBAC structure is reused.
+- Sequelize migrations still run through `database/runner.js` and remain
+  re-runnable.
+
+Role matrix after this change (rows only where a module is granted):
+
+| Module | Admin | HR Staff | Inventory | POS Staff | Reservation | Kitchen |
+|---|---|---|---|---|---|---|
+| dashboard | view | view | view | view | view | view |
+| hr | full | full | — | — | — | — |
+| payroll | full | full | — | — | — | — |
+| attendance (via hr) | full | full | — | — | — | — |
+| kitchen | full | — | — | view | — | full |
+| pos | full | — | view | view/create/update | view | — |
+| inventory | full | — | full | — | — | — |
+| reservations | full | — | — | view | full | — |
+| reports | full | view | view | view | view | — |
+| admin | full | — | — | — | — | — |
+
+Verification at the time of writing: `npm test` → 25 suites, 222 tests passing,
+including new suites for attendance breaks/corrections, payroll lifecycle,
+kitchen transitions and sorting whitelists. No live salary, wage, tax or
+statutory rate is assumed anywhere; payroll lines without a configured rate or
+attendance are flagged and cannot be submitted for approval.
