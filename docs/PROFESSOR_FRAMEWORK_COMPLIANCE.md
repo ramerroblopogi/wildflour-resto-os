@@ -175,7 +175,9 @@ Full hash comparison against the reference archive:
 | Repository / branch | `https://github.com/ramerroblopogi/wildflour-resto-os` / `main` |
 | Auto-deploy | yes |
 | URL | https://wildflour-resto-os.onrender.com |
-| Live deploy | `dep-dc4eto0jo6nc73bjcnh0`, status **live**, commit `2d145cb27`, finished `2026-11-27T02:46:39Z` |
+| Verified application deploy | `dep-dc4eto0jo6nc73bjcnh0`, status **live**, commit `2d145cb27`, finished `2026-11-27T02:46:39Z` |
+| Live deploy at the time of writing | commit `3a36159e` (the first revision of this document), status **live**. Its application code is identical to `2d145cb`, because the only changed path is this file |
+| How to re-check | `curl -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services/srv-dc48v23l550s738i1re0/deploys?limit=1"` → `status: live` and `commit.id` equal to `git rev-parse main`; then `git diff --name-only 2d145cb..main` must list only `docs/` |
 | Health check | `GET /healthz` → `200` `{"status":"ok","database":"reachable"}` |
 | Plan | free (sleeps after ~15 min idle; first request wakes it) |
 
@@ -198,7 +200,7 @@ Live evidence that the deployed process is started by this `index.js`:
 | GitHub repository contains the same framework implementation | **Yes** — remote `main` = local `HEAD` = `2d145cb`; clean tree |
 | Intended deployment branch contains the reviewed commit | **Yes** — `main` |
 | Render configured for the correct repository and branch | **Yes** — same repo URL, branch `main`, auto-deploy on |
-| Deployed Render commit matches the verified GitHub commit | **Yes** — `dep-dc4eto0jo6nc73bjcnh0` → `2d145cb27` |
+| Deployed Render commit matches the verified GitHub commit | **Yes** — `dep-dc4eto0jo6nc73bjcnh0` → `2d145cb27`; later commits touch only `docs/`, and `git diff --name-only 2d145cb..main` confirms it |
 | Application starts with the original, unchanged `index.js` | **Yes for the deployment** — `index.js` at `2d145cb` is what runs; the file is unchanged by this audit, but it is an *extended* version of the reference (section 6) |
 | Framework source and dependencies available to the deployed app | **Yes** — `bin/xian.js`, `views/**.xian`, `hbs`/`express-session`/`connect-flash` are committed and installed by `npm ci --omit=dev` |
 
