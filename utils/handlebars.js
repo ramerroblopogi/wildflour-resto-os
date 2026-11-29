@@ -1,4 +1,5 @@
 import hbs from "hbs";
+import { localTime } from "../services/hrTime.js";
 import Handlebars from "handlebars";
 
 const moneyFormatter = new Intl.NumberFormat("en-PH", {
@@ -63,6 +64,33 @@ export function registerHandlebarsHelpers() {
     return match ? `${match[1].padStart(2, "0")}:${match[2]}` : "—";
   });
 
+  // Time of day for an instant (attendance DATETIME) or a TIME string.
+  hbs.registerHelper("formatClock", (value) => {
+    if (!value) return "—";
+    if (value instanceof Date) return localTime(value);
+    const asDate = new Date(value);
+    if (!Number.isNaN(asDate.getTime())) return localTime(asDate);
+    const match = String(value).match(/^(\d{1,2}):(\d{2})/);
+    return match ? `${match[1].padStart(2, "0")}:${match[2]}` : "—";
+  });
+  hbs.registerHelper("formatMinutes", (value) => {
+    const total = Number(value);
+    if (!Number.isFinite(total) || total <= 0) return "—";
+    const hours = Math.floor(total / 60);
+    const minutes = Math.round(total % 60);
+    if (!hours) return `${minutes}m`;
+    return `${hours}h ${String(minutes).padStart(2, "0")}m`;
+  });
+  hbs.registerHelper("payrollStatusLabel", (value) => {
+    const map = {
+      draft: "Draft",
+      pending_approval: "For review",
+      approved: "Approved",
+      paid: "Paid",
+      cancelled: "Cancelled",
+    };
+    return map[String(value)] || "Draft";
+  });
   hbs.registerHelper("initials", (value) => {
     if (!value || typeof value !== "string") return "?";
     return value

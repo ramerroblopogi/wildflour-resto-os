@@ -2066,3 +2066,80 @@ code,
     grid-template-columns: 1fr;
   }
 }
+
+/* ── HR module ───────────────────────────────────────────────────────────── */
+.wf-hr-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.wf-hr-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.wf-hr-toolbar .wf-field {
+  margin-bottom: 0;
+}
+
+.wf-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px 24px;
+  margin: 0;
+}
+
+.wf-facts dt {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--wf-muted);
+  font-weight: 600;
+}
+
+.wf-facts dd {
+  margin: 3px 0 0;
+  font-size: 14px;
+}
+
+.wf-details-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.wf-details-summary::-webkit-details-marker {
+  display: none;
+}
+
+.wf-details-summary::after {
+  content: "Open";
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--wf-muted);
+  font-weight: 600;
+}
+
+details[open] > .wf-details-summary::after {
+  content: "Close";
+}
+
+.wf-details-summary > span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+@media (max-width: 760px) {
+  .wf-hr-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

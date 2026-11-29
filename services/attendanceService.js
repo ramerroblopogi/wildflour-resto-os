@@ -591,6 +591,36 @@ export async function attendanceSummary({ from, to }) {
   return { days: dayList, totals };
 }
 
+/**
+ * One attendance row with everything the record page needs. Returns null for a
+ * bad or unknown id so the caller can redirect with a friendly message.
+ */
+export async function getAttendanceRecord(id) {
+  const recordId = Number.parseInt(id, 10);
+  if (!Number.isInteger(recordId) || recordId < 1) return null;
+
+  const record = await Attendance.findByPk(recordId, {
+    include: [
+      {
+        model: Employee,
+        as: "employee",
+        attributes: ["id", "employeeNo", "firstName", "lastName"],
+        include: [
+          { model: Department, as: "department", attributes: ["id", "name"] },
+          { model: Position, as: "position", attributes: ["id", "title"] },
+        ],
+      },
+      { model: Shift, as: "shift", attributes: ["id", "startTime", "endTime", "station"] },
+      { model: User, as: "recorder", attributes: ["id", "name"], required: false },
+      { model: User, as: "corrector", attributes: ["id", "name"], required: false },
+    ],
+  });
+  if (!record) return null;
+
+  record.displayStatus = recordDisplayStatus(record);
+  return record;
+}
+
 /** Today's row plus recent attendance rows, for the self-service page. */
 export async function myAttendance(employeeId, { days = 14 } = {}) {
   const today = localDate();

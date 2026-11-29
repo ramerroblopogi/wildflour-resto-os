@@ -54,10 +54,6 @@
     {{#if (can "hr" "view")}}
       <div class="wf-nav-group">
         <div class="wf-nav-label">Human resources</div>
-        <a class="wf-nav-item {{#if (eq currentPath "/hr")}}is-active{{/if}}" href="/hr">
-          <span class="wf-nav-icon"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 6a3 3 0 0 1 0 6M18 20a5 5 0 0 0-3-4.6"/></svg></span>
-          HR overview
-        </a>
         <a class="wf-nav-item {{#if (eq currentPath "/hr/employees")}}is-active{{/if}}" href="/hr/employees">
           <span class="wf-nav-icon"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 6a3 3 0 0 1 0 6M18 20a5 5 0 0 0-3-4.6"/></svg></span>
           Employees
@@ -72,14 +68,6 @@
             Payroll
           </a>
         {{/if}}
-        <a class="wf-nav-item {{#if (eq currentPath "/hr/shifts/schedule")}}is-active{{/if}}" href="/hr/shifts/schedule">
-          <span class="wf-nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg></span>
-          Schedule
-        </a>
-        <a class="wf-nav-item {{#if (eq currentPath "/hr/leave")}}is-active{{/if}}" href="/hr/leave">
-          <span class="wf-nav-icon"><svg viewBox="0 0 24 24"><path d="M5 4h14v16l-7-3-7 3z"/></svg></span>
-          Leave
-        </a>
       </div>
     {{/if}}
 

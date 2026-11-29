@@ -7,58 +7,37 @@
 
       <main class="wf-content">
         {{> flash}}
-        {{> hr-nav}}
 
         <div class="wf-page-head">
           <div>
             <span class="wf-eyebrow">Human resources</span>
             <h1 class="wf-page-title">Employees</h1>
-            <p class="wf-page-sub">{{total}} record(s) · contact details are limited to HR staff and the employee</p>
+            <p class="wf-page-sub">{{total}} employee(s) · {{pageSize}} per page</p>
           </div>
           {{#if canCreate}}
             <div class="wf-actions">
-              <a class="wf-btn wf-btn-primary" href="/hr/employees/new">New employee</a>
+              <a class="wf-btn wf-btn-primary" href="/hr/employees/new">Add employee</a>
             </div>
           {{/if}}
         </div>
 
         <section class="wf-card" style="margin-bottom:20px">
           <form method="GET" action="/hr/employees">
-            <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
-              <div class="wf-field" style="flex:1 1 240px;margin-bottom:0">
-                <label for="employee-search">Search</label>
+            <div class="wf-hr-toolbar">
+              <div class="wf-field" style="flex:1 1 260px">
+                <label for="employee-search">Search employee</label>
                 <input class="wf-input" id="employee-search" name="q" type="search"
                        placeholder="Name, employee ID or email" value="{{filters.q}}">
               </div>
-              <div class="wf-field" style="flex:0 1 200px;margin-bottom:0">
-                <label for="employee-department">Department</label>
-                <select class="wf-select" id="employee-department" name="departmentId">
-                  <option value="">All departments</option>
-                  {{#each departments}}
-                    <option value="{{id}}" {{#if (eq id ../filters.departmentId)}}selected{{/if}}>{{name}}</option>
-                  {{/each}}
-                </select>
-              </div>
-              <div class="wf-field" style="flex:0 1 200px;margin-bottom:0">
-                <label for="employee-position">Position</label>
-                <select class="wf-select" id="employee-position" name="positionId">
-                  <option value="">All positions</option>
-                  {{#each positions}}
-                    <option value="{{id}}" {{#if (eq id ../filters.positionId)}}selected{{/if}}>{{title}}</option>
-                  {{/each}}
-                </select>
-              </div>
-              <div class="wf-field" style="flex:0 1 170px;margin-bottom:0">
-                <label for="employee-status">Status</label>
-                <select class="wf-select" id="employee-status" name="status">
-                  <option value="">All statuses</option>
-                  {{#each statuses}}
-                    <option value="{{this}}" {{#if (eq this ../filters.status)}}selected{{/if}}>{{titleCase this}}</option>
-                  {{/each}}
+              <div class="wf-field" style="flex:0 1 200px">
+                <label for="employee-sort">Sort by</label>
+                <select class="wf-select" id="employee-sort" name="sortBy">
+                  <option value="name_asc" {{#if (and (eq sort.key "name") (eq sort.dir "asc"))}}selected{{/if}}>Name A–Z</option>
+                  <option value="name_desc" {{#if (and (eq sort.key "name") (eq sort.dir "desc"))}}selected{{/if}}>Name Z–A</option>
                 </select>
               </div>
               <div class="wf-actions">
-                <button class="wf-btn wf-btn-primary" type="submit">Filter</button>
+                <button class="wf-btn wf-btn-primary" type="submit">Show employees</button>
                 <a class="wf-btn wf-btn-ghost" href="/hr/employees">Reset</a>
               </div>
             </div>
@@ -67,56 +46,35 @@
 
         {{#if employees.length}}
           <section class="wf-card">
-            <div class="wf-card-head">
-              <div>
-                <h2 class="wf-card-title">Employee directory</h2>
-                <p class="wf-card-sub">Page {{pagination.page}} of {{pagination.pageCount}}</p>
-              </div>
-              <span class="wf-badge wf-badge-neutral">{{pageSize}} per page</span>
-            </div>
-
             <div class="wf-table-wrap">
               <table class="wf-table">
                 <thead>
                   <tr>
-                    {{sortLink "employeeNo" "Employee ID"}}
-                    {{sortLink "name" "Name"}}
-                    {{sortLink "department" "Department"}}
-                    {{sortLink "position" "Position"}}
-                    {{sortLink "status" "Status"}}
-                    <th>Account</th>
+                    <th>Employee name</th>
+                    <th>Employee ID</th>
+                    <th>Position</th>
+                    <th>Department</th>
+                    <th>Employment status</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {{#each employees}}
                     <tr>
-                      <td><code>{{employeeNo}}</code></td>
                       <td>
                         <span class="wf-strong">{{firstName}} {{lastName}}</span>
                         {{#if hireDate}}<div class="wf-muted wf-small">Hired {{formatDate hireDate}}</div>{{/if}}
                       </td>
-                      <td>{{#if department}}{{department.name}}{{else}}—{{/if}}</td>
+                      <td><code>{{employeeNo}}</code></td>
                       <td>{{#if position}}{{position.title}}{{else}}—{{/if}}</td>
+                      <td>{{#if department}}{{department.name}}{{else}}—{{/if}}</td>
                       <td>
                         <span class="wf-badge {{#if (eq status "active")}}wf-badge-sage{{else}}{{#if (eq status "on_leave")}}wf-badge-amber{{else}}wf-badge-neutral{{/if}}{{/if}}">
                           {{titleCase status}}
                         </span>
                       </td>
                       <td>
-                        {{#if account}}
-                          <span class="wf-badge {{#if account.isActive}}wf-badge-info{{else}}wf-badge-neutral{{/if}}">
-                            {{#if account.isActive}}Linked{{else}}Disabled{{/if}}
-                          </span>
-                        {{else}}
-                          <span class="wf-muted wf-small">No account</span>
-                        {{/if}}
-                      </td>
-                      <td>
-                        <a class="wf-btn wf-btn-sm wf-btn-secondary" href="/hr/employees/{{id}}">View</a>
-                        {{#if ../canUpdate}}
-                          <a class="wf-btn wf-btn-sm wf-btn-ghost" href="/hr/employees/{{id}}/edit">Edit</a>
-                        {{/if}}
+                        <a class="wf-btn wf-btn-sm wf-btn-secondary" href="/hr/employees/{{id}}">View details</a>
                       </td>
                     </tr>
                   {{/each}}
@@ -140,15 +98,9 @@
           </section>
         {{else}}
           <section class="wf-card">
-            <div class="wf-card-head">
-              <div>
-                <h2 class="wf-card-title">No employees match this view</h2>
-                <p class="wf-card-sub">Adjust the filters or create the first employee record.</p>
-              </div>
+            <div class="wf-table-empty">
+              No employees match this view. Try a different search{{#if canCreate}} or <a href="/hr/employees/new">add an employee</a>{{/if}}.
             </div>
-            {{#if canCreate}}
-              <a class="wf-btn wf-btn-primary" href="/hr/employees/new">New employee</a>
-            {{/if}}
           </section>
         {{/if}}
       </main>

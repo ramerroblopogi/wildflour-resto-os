@@ -1,11 +1,11 @@
 import { can } from "../middleware/auth.js";
-import { Department } from "../models/index.js";
 import {
   attendanceSummary,
   clockIn,
   clockOut,
   correctAttendance,
   endBreak,
+  getAttendanceRecord,
   listAttendance,
   startBreak,
 } from "../services/attendanceService.js";
@@ -40,6 +40,7 @@ function filtersFrom(query) {
   return {
     from: query.from || "",
     to: query.to || "",
+    date: /^\d{4}-\d{2}-\d{2}$/.test(String(query.date || "")) ? String(query.date) : "",
     status: ATTENDANCE_FILTER_STATUSES.includes(query.status) ? query.status : "",
     employeeId: optionalId(query.employeeId) || "",
     q: String(query.q || "").slice(0, 60),
@@ -47,21 +48,40 @@ function filtersFrom(query) {
   };
 }
 
+/** The visible "Sort by" control maps to the same whitelisted sort keys. */
+export const SORT_PRESETS = {
+  name_asc: { key: "employee", dir: "asc" },
+  name_desc: { key: "employee", dir: "desc" },
+  date_desc: { key: "date", dir: "desc" },
+  date_asc: { key: "date", dir: "asc" },
+};
+
+function sortQuery(query) {
+  const preset = SORT_PRESETS[String(query.sortBy || "")];
+  return preset ? { ...query, sort: preset.key, dir: preset.dir } : query;
+}
+
+function rangeFrom(filters, today) {
+  if (filters.date) return { from: filters.date, to: filters.date };
+  const from = filters.from || startOfWeek(today, 1);
+  const to = filters.to || addDays(from, 6);
+  return { from, to };
+}
+
 export const index = async (req, res) => {
   const today = localDate();
   const filters = filtersFrom(req.query);
-  const from = filters.from || startOfWeek(today, 1);
-  const to = filters.to || addDays(from, 6);
+  const { from, to } = rangeFrom(filters, today);
 
   const sort = buildSort({
     basePath: "/hr/attendance",
-    query: req.query,
+    query: sortQuery(req.query),
     allowed: SORTABLE,
     defaultKey: "date",
     defaultDir: "desc",
   });
 
-  const [list, summary, employees, departments] = await Promise.all([
+  const [list, todaySummary, employees] = await Promise.all([
     listAttendance({
       employeeId: filters.employeeId || null,
       from,
@@ -73,10 +93,11 @@ export const index = async (req, res) => {
       page: req.query.page || 1,
       pageSize: 25,
     }),
-    attendanceSummary({ from, to }),
+    attendanceSummary({ from: today, to: today }),
     activeEmployeeOptions(),
-    Department.findAll({ attributes: ["id", "name"], order: [["name", "ASC"]] }),
   ]);
+
+  const todayTotals = todaySummary.totals;
 
   return res.render("hr/attendance/index", {
     title: "Attendance",
@@ -85,8 +106,11 @@ export const index = async (req, res) => {
     rows: list.rows,
     total: list.total,
     employees,
-    departments,
-    summary,
+    today: {
+      present: todayTotals.present,
+      late: todayTotals.late,
+      absent: todayTotals.absent,
+    },
     filters: { ...filters, from, to },
     statuses: ATTENDANCE_FILTER_STATUSES,
     sort,
@@ -96,6 +120,22 @@ export const index = async (req, res) => {
       page: list.page,
       pageCount: list.pageCount,
     }),
+  });
+};
+
+/** One attendance record plus the correction form, opened from the Actions menu. */
+export const show = async (req, res) => {
+  const record = await getAttendanceRecord(req.params.id);
+  if (!record) {
+    req.flash("error_msg", "That attendance record could not be found.");
+    return res.redirect("/hr/attendance");
+  }
+
+  return res.render("hr/attendance/show", {
+    title: `Attendance · ${record.employee.firstName} ${record.employee.lastName}`,
+    record,
+    canUpdate: can(req.user, "hr", "update"),
+    statuses: ATTENDANCE_FILTER_STATUSES,
   });
 };
 
@@ -303,6 +343,7 @@ export const exportCsv = async (req, res) => {
 
 export default {
   index,
+  show,
   clockInAction,
   clockOutAction,
   breakStartAction,

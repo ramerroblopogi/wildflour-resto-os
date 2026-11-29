@@ -272,9 +272,10 @@ test("sorting is whitelisted: unknown fields fall back instead of reaching SQL",
 
   const admin = request.agent(app);
   await login(admin, config.admin.email, config.admin.password);
-  const page = await admin.get("/hr/attendance?sort=worked&dir=asc");
+  // The simplified page exposes a Sort by control that maps onto the same whitelist.
+  const page = await admin.get("/hr/attendance?sortBy=name_asc");
   expect(page.status).toBe(200);
-  expect(page.text).toContain("aria-sort=\"ascending\"");
+  expect(page.text).toContain('value="name_asc" selected');
   expect((await admin.get("/hr/attendance?sort=id;DROP%20TABLE%20users")).status).toBe(200);
 
   // The same whitelist powers the other operational tables.
@@ -285,7 +286,7 @@ test("sorting is whitelisted: unknown fields fall back instead of reaching SQL",
     "/reservations?sort=party&dir=desc",
     "/inventory?sort=quantity&dir=desc",
     "/inventory?sort=category&dir=asc",
-    "/hr/employees?sort=department&dir=asc",
+    "/hr/employees?sortBy=name_desc",
   ]) {
     const response = await admin.get(path);
     expect({ path, status: response.status }).toEqual({ path, status: 200 });

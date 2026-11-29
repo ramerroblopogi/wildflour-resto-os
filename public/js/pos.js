@@ -53,14 +53,6 @@
     }
   }
 
-  /* ── Confirmation dialogs ─────────────────────────────────────────────── */
-  document.addEventListener("submit", function (event) {
-    var form = event.target;
-    if (!form || !form.matches("[data-confirm]")) return;
-    var message = form.getAttribute("data-confirm") || "Continue?";
-    if (!window.confirm(message)) event.preventDefault();
-  });
-
   /* ── Cart (new order screen) ──────────────────────────────────────────── */
   var cartForm = document.getElementById("pos-cart-form");
   if (cartForm) {

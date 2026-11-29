@@ -20,6 +20,15 @@
     });
   }
 
+  // Confirmation for sensitive forms, on every page.
+  document.addEventListener("submit", function (event) {
+    var form = event.target;
+    if (!form || !form.matches("[data-confirm]")) return;
+    if (!window.confirm(form.getAttribute("data-confirm") || "Continue?")) {
+      event.preventDefault();
+    }
+  });
+
   // Import screen: read a chosen CSV into the textarea so the upload needs no
   // multipart parser (and therefore no extra dependency).
   var csvFile = document.querySelector("[data-csv-file]");

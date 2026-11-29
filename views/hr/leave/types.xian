@@ -7,8 +7,6 @@
 
       <main class="wf-content">
         {{> flash}}
-        {{> hr-nav}}
-
         <div class="wf-page-head">
           <div>
             <span class="wf-eyebrow">Leave policy</span>

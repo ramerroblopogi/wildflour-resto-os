@@ -73,6 +73,7 @@ import {
 } from "../controllers/hrController.js";
 import {
   index as attendanceIndex,
+  show as attendanceShow,
   clockInAction,
   clockOutAction,
   breakStartAction,
@@ -271,6 +272,12 @@ router.get(
   requireAuth,
   requirePermission("hr", "view"),
   asyncHandler(attendanceExport)
+);
+router.get(
+  "/hr/attendance/:id",
+  requireAuth,
+  requirePermission("hr", "view"),
+  asyncHandler(attendanceShow)
 );
 router.post(
   "/hr/attendance/:id/correct",

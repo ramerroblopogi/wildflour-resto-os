@@ -7,33 +7,29 @@
 
       <main class="wf-content">
         {{> flash}}
-        {{> hr-nav}}
-
         <div class="wf-page-head">
           <div>
-            <span class="wf-eyebrow">Compensation</span>
+            <span class="wf-eyebrow">Human resources</span>
             <h1 class="wf-page-title">Payroll</h1>
-            <p class="wf-page-sub">Attendance-based payroll with configurable rules, approval and payment history</p>
+            <p class="wf-page-sub">Create a period, review the lines, approve it, then mark it paid.</p>
           </div>
         </div>
 
-        <div class="wf-alert wf-alert-info" style="margin-bottom:20px">
-          <span aria-hidden="true">i</span>
-          <span>
-            No wage, tax, SSS, PhilHealth or Pag-IBIG rate is pre-filled. Each period records the rules it used,
-            and payroll cannot be approved while a line is missing a base rate or attendance.
-          </span>
-        </div>
+        <p class="wf-muted wf-small" style="margin-bottom:18px">
+          No tax, SSS, PhilHealth or Pag-IBIG rate is pre-filled. Each period records the rules it used, and a period
+          cannot be approved while a line is missing a base rate or attendance.
+        </p>
 
         {{#if canCreate}}
           <section class="wf-card" style="margin-bottom:20px">
-            <div class="wf-card-head">
-              <div>
-                <h2 class="wf-card-title">New payroll period</h2>
-                <p class="wf-card-sub">Compensation rules are captured per period and frozen on approval</p>
-              </div>
-            </div>
-            <form method="POST" action="/hr/payroll">
+            <details>
+              <summary class="wf-details-summary">
+                <span>
+                  <strong>New payroll period</strong>
+                  <span class="wf-muted wf-small">Payroll settings are captured per period and frozen when approved</span>
+                </span>
+              </summary>
+              <form method="POST" action="/hr/payroll" style="margin-top:16px">
               <input type="hidden" name="_csrf" value="{{csrfToken}}">
               <div style="display:flex;gap:12px;flex-wrap:wrap">
                 <div class="wf-field">
@@ -65,12 +61,13 @@
                   <input class="wf-input" id="payroll-code" type="text" name="code" maxlength="40" placeholder="PAY-YYYY-MM-DD-YYYY-MM-DD">
                 </div>
               </div>
-              <div class="wf-actions" style="gap:18px;margin-bottom:14px">
+              <div class="wf-actions" style="gap:18px;margin:14px 0">
                 <label class="wf-check"><input type="checkbox" name="deductLate" value="1"> Deduct lateness at the hourly rate</label>
                 <label class="wf-check"><input type="checkbox" name="deductAbsences" value="1"> Deduct derived absences at the daily rate</label>
               </div>
-              <button class="wf-btn wf-btn-primary" type="submit">Create draft</button>
-            </form>
+                <button class="wf-btn wf-btn-primary" type="submit">Create draft</button>
+              </form>
+            </details>
           </section>
         {{/if}}
 
@@ -80,11 +77,11 @@
               <h2 class="wf-card-title">Payroll periods</h2>
               <p class="wf-card-sub">{{total}} period(s) · page {{pagination.page}} of {{pagination.pageCount}}</p>
             </div>
-            <form method="GET" action="/hr/payroll" class="wf-actions">
-              <select class="wf-select" name="status" aria-label="Filter by status">
+            <form method="GET" action="/hr/payroll" class="wf-hr-toolbar" style="gap:8px;flex-wrap:nowrap">
+              <select class="wf-select" name="status" aria-label="Filter by status" style="min-width:170px">
                 <option value="">Any status</option>
                 {{#each statuses}}
-                  <option value="{{this}}" {{#if (eq this ../filters.status)}}selected{{/if}}>{{titleCase this}}</option>
+                  <option value="{{this}}" {{#if (eq this ../filters.status)}}selected{{/if}}>{{payrollStatusLabel this}}</option>
                 {{/each}}
               </select>
               <button class="wf-btn wf-btn-secondary wf-btn-sm" type="submit">Filter</button>
@@ -113,7 +110,7 @@
                       <td>{{formatDate periodEnd}}</td>
                       <td>
                         <span class="wf-badge {{#if (eq status "paid")}}wf-badge-sage{{else}}{{#if (eq status "approved")}}wf-badge-info{{else}}{{#if (eq status "pending_approval")}}wf-badge-amber{{else}}wf-badge-neutral{{/if}}{{/if}}{{/if}}">
-                          {{titleCase status}}
+                          {{payrollStatusLabel status}}
                         </span>
                       </td>
                       <td class="wf-num">{{formatMoney totalGross}}</td>

@@ -46,9 +46,15 @@ export const dashboard = async (req, res) => {
 export const employeeIndex = async (req, res) => {
   const { q = "", departmentId = "", positionId = "", status = "", page = "1" } = req.query;
 
+  const sortQuery = (() => {
+    if (req.query.sortBy === "name_asc") return { ...req.query, sort: "name", dir: "asc" };
+    if (req.query.sortBy === "name_desc") return { ...req.query, sort: "name", dir: "desc" };
+    return req.query;
+  })();
+
   const sort = buildSort({
     basePath: "/hr/employees",
-    query: req.query,
+    query: sortQuery,
     allowed: {
       employeeNo: { order: (dir) => [["employeeNo", dir.toUpperCase()]] },
       name: { order: (dir) => [["lastName", dir.toUpperCase()]] },

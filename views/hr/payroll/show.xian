@@ -7,8 +7,6 @@
 
       <main class="wf-content">
         {{> flash}}
-        {{> hr-nav}}
-
         <div class="wf-page-head">
           <div>
             <span class="wf-eyebrow">Payroll period</span>
@@ -20,7 +18,7 @@
             </p>
           </div>
           <div class="wf-actions">
-            <span class="wf-badge {{#if (eq period.status "paid")}}wf-badge-sage{{else}}{{#if (eq period.status "approved")}}wf-badge-info{{else}}{{#if (eq period.status "pending_approval")}}wf-badge-amber{{else}}wf-badge-neutral{{/if}}{{/if}}{{/if}}">{{titleCase period.status}}</span>
+            <span class="wf-badge {{#if (eq period.status "paid")}}wf-badge-sage{{else}}{{#if (eq period.status "approved")}}wf-badge-info{{else}}{{#if (eq period.status "pending_approval")}}wf-badge-amber{{else}}wf-badge-neutral{{/if}}{{/if}}{{/if}}">{{payrollStatusLabel period.status}}</span>
             <a class="wf-btn wf-btn-secondary" href="/hr/payroll/{{period.id}}/export.csv">Export CSV</a>
             <a class="wf-btn wf-btn-ghost" href="/hr/payroll">All periods</a>
           </div>

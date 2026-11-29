@@ -7,151 +7,84 @@
 
       <main class="wf-content">
         {{> flash}}
-        {{> hr-nav}}
 
         <div class="wf-page-head">
           <div>
-            <span class="wf-eyebrow">Time & attendance</span>
+            <span class="wf-eyebrow">Human resources</span>
             <h1 class="wf-page-title">Attendance</h1>
             <p class="wf-page-sub">
-              {{filters.from}} → {{filters.to}} · late and undertime are computed against the scheduled shift
+              Daily time in, time out and working hours ·
+              {{formatDate filters.from}}{{#unless (eq filters.from filters.to)}} – {{formatDate filters.to}}{{/unless}}
             </p>
           </div>
           <div class="wf-actions">
-            <a class="wf-btn wf-btn-secondary" href="/hr/attendance/export.csv?from={{filters.from}}&to={{filters.to}}&status={{filters.status}}&employeeId={{filters.employeeId}}&departmentId={{filters.departmentId}}&q={{filters.q}}&sort={{sort.key}}&dir={{sort.dir}}">Export CSV</a>
-            {{#if currentUser.employeeId}}
-              <a class="wf-btn wf-btn-ghost" href="/hr/me">My clock</a>
-            {{/if}}
+            <a class="wf-btn wf-btn-secondary" href="/hr/attendance/export.csv?from={{filters.from}}&to={{filters.to}}&status={{filters.status}}&q={{filters.q}}&sort={{sort.key}}&dir={{sort.dir}}">Export CSV</a>
+            <a class="wf-btn wf-btn-ghost" href="/hr/shifts/schedule">Shift schedule</a>
+            <a class="wf-btn wf-btn-ghost" href="/hr/leave">Leave requests</a>
           </div>
         </div>
 
+        <section class="wf-hr-summary" aria-label="Today at a glance">
+          <article class="wf-kpi">
+            <div class="wf-kpi-label">Present today</div>
+            <div class="wf-kpi-value">{{today.present}}</div>
+            <div class="wf-kpi-note">clocked in on time</div>
+          </article>
+          <article class="wf-kpi">
+            <div class="wf-kpi-label">Late today</div>
+            <div class="wf-kpi-value">{{today.late}}</div>
+            <div class="wf-kpi-note">past the grace period</div>
+          </article>
+          <article class="wf-kpi">
+            <div class="wf-kpi-label">Absent today</div>
+            <div class="wf-kpi-value">{{today.absent}}</div>
+            <div class="wf-kpi-note">scheduled without a clock-in</div>
+          </article>
+        </section>
+
         <section class="wf-card" style="margin-bottom:20px">
           <form method="GET" action="/hr/attendance">
-            <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
-              <div class="wf-field" style="margin-bottom:0">
-                <label for="attendance-from">From</label>
-                <input class="wf-input" id="attendance-from" name="from" type="date" value="{{filters.from}}">
+            <div class="wf-hr-toolbar">
+              <div class="wf-field" style="flex:1 1 240px">
+                <label for="attendance-q">Search employee</label>
+                <input class="wf-input" id="attendance-q" name="q" type="search" placeholder="Employee name" value="{{filters.q}}">
               </div>
-              <div class="wf-field" style="margin-bottom:0">
-                <label for="attendance-to">To</label>
-                <input class="wf-input" id="attendance-to" name="to" type="date" value="{{filters.to}}">
+              <div class="wf-field" style="flex:0 1 180px">
+                <label for="attendance-date">Date</label>
+                <input class="wf-input" id="attendance-date" name="date" type="date" value="{{filters.date}}">
               </div>
-              <div class="wf-field" style="flex:0 1 200px;margin-bottom:0">
-                <label for="attendance-q">Search</label>
-                <input class="wf-input" id="attendance-q" name="q" type="search" placeholder="Name or employee no" value="{{filters.q}}">
-              </div>
-              <div class="wf-field" style="flex:0 1 200px;margin-bottom:0">
-                <label for="attendance-employee">Employee</label>
-                <select class="wf-select" id="attendance-employee" name="employeeId">
-                  <option value="">All employees</option>
-                  {{#each employees}}
-                    <option value="{{id}}" {{#if (eq id ../filters.employeeId)}}selected{{/if}}>{{lastName}}, {{firstName}}</option>
-                  {{/each}}
-                </select>
-              </div>
-              <div class="wf-field" style="flex:0 1 190px;margin-bottom:0">
-                <label for="attendance-department">Department</label>
-                <select class="wf-select" id="attendance-department" name="departmentId">
-                  <option value="">All departments</option>
-                  {{#each departments}}
-                    <option value="{{id}}" {{#if (eq id ../filters.departmentId)}}selected{{/if}}>{{name}}</option>
-                  {{/each}}
-                </select>
-              </div>
-              <div class="wf-field" style="flex:0 1 160px;margin-bottom:0">
+              <div class="wf-field" style="flex:0 1 170px">
                 <label for="attendance-status">Status</label>
                 <select class="wf-select" id="attendance-status" name="status">
-                  <option value="">Any status</option>
-                  {{#each statuses}}
-                    <option value="{{this}}" {{#if (eq this ../filters.status)}}selected{{/if}}>{{titleCase this}}</option>
-                  {{/each}}
+                  <option value="">All statuses</option>
+                  <option value="present" {{#if (eq filters.status "present")}}selected{{/if}}>Present</option>
+                  <option value="late" {{#if (eq filters.status "late")}}selected{{/if}}>Late</option>
+                  <option value="absent" {{#if (eq filters.status "absent")}}selected{{/if}}>Absent</option>
+                  <option value="on_break" {{#if (eq filters.status "on_break")}}selected{{/if}}>On break</option>
+                </select>
+              </div>
+              <div class="wf-field" style="flex:0 1 200px">
+                <label for="attendance-sort">Sort by</label>
+                <select class="wf-select" id="attendance-sort" name="sortBy">
+                  <option value="name_asc" {{#if (and (eq sort.key "employee") (eq sort.dir "asc"))}}selected{{/if}}>Employee name A–Z</option>
+                  <option value="name_desc" {{#if (and (eq sort.key "employee") (eq sort.dir "desc"))}}selected{{/if}}>Employee name Z–A</option>
+                  <option value="date_desc" {{#if (and (eq sort.key "date") (eq sort.dir "desc"))}}selected{{/if}}>Date newest first</option>
+                  <option value="date_asc" {{#if (and (eq sort.key "date") (eq sort.dir "asc"))}}selected{{/if}}>Date oldest first</option>
                 </select>
               </div>
               <div class="wf-actions">
-                <button class="wf-btn wf-btn-primary" type="submit">Apply</button>
+                <button class="wf-btn wf-btn-primary" type="submit">Show records</button>
                 <a class="wf-btn wf-btn-ghost" href="/hr/attendance">Reset</a>
               </div>
             </div>
-            <input type="hidden" name="sort" value="{{sort.key}}">
-            <input type="hidden" name="dir" value="{{sort.dir}}">
           </form>
-        </section>
-
-        <section class="wf-kpi-grid" style="grid-template-columns:repeat(5,minmax(0,1fr))" aria-label="Range totals">
-          <article class="wf-kpi">
-            <div class="wf-kpi-label">Present</div>
-            <div class="wf-kpi-value">{{summary.totals.present}}</div>
-            <div class="wf-kpi-note">recorded rows in range</div>
-          </article>
-          <article class="wf-kpi">
-            <div class="wf-kpi-label">Late</div>
-            <div class="wf-kpi-value">{{summary.totals.late}}</div>
-            <div class="wf-kpi-note">beyond the grace period</div>
-          </article>
-          <article class="wf-kpi">
-            <div class="wf-kpi-label">Absent</div>
-            <div class="wf-kpi-value">{{summary.totals.absent}}</div>
-            <div class="wf-kpi-note">scheduled without a clock-in</div>
-          </article>
-          <article class="wf-kpi">
-            <div class="wf-kpi-label">On leave</div>
-            <div class="wf-kpi-value">{{summary.totals.onLeave}}</div>
-            <div class="wf-kpi-note">employee-days approved</div>
-          </article>
-          <article class="wf-kpi">
-            <div class="wf-kpi-label">Hours worked</div>
-            <div class="wf-kpi-value">{{summary.totals.workedMinutes}}</div>
-            <div class="wf-kpi-note">total minutes recorded</div>
-          </article>
-        </section>
-
-        <section class="wf-card" style="margin-bottom:20px">
-          <div class="wf-card-head">
-            <div>
-              <h2 class="wf-card-title">Daily summary</h2>
-              <p class="wf-card-sub">Stored statuses plus derived absences</p>
-            </div>
-          </div>
-          <div class="wf-table-wrap">
-            <table class="wf-table">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th class="wf-num">Scheduled</th>
-                  <th class="wf-num">Present</th>
-                  <th class="wf-num">Late</th>
-                  <th class="wf-num">Half day</th>
-                  <th class="wf-num">Absent</th>
-                  <th class="wf-num">On leave</th>
-                  <th class="wf-num">Late minutes</th>
-                </tr>
-              </thead>
-              <tbody>
-                {{#each summary.days}}
-                  <tr>
-                    <td>
-                      <span class="wf-strong">{{formatDate date}}</span>
-                      {{#if isToday}}<span class="wf-badge wf-badge-sage">today</span>{{/if}}
-                    </td>
-                    <td class="wf-num">{{scheduled}}</td>
-                    <td class="wf-num">{{present}}</td>
-                    <td class="wf-num">{{late}}</td>
-                    <td class="wf-num">{{halfDay}}</td>
-                    <td class="wf-num">{{absent}}</td>
-                    <td class="wf-num">{{onLeave}}</td>
-                    <td class="wf-num">{{lateMinutes}}</td>
-                  </tr>
-                {{/each}}
-              </tbody>
-            </table>
-          </div>
         </section>
 
         <section class="wf-card">
           <div class="wf-card-head">
             <div>
               <h2 class="wf-card-title">Attendance records</h2>
-              <p class="wf-card-sub">{{total}} row(s) · page {{pagination.page}} of {{pagination.pageCount}}</p>
+              <p class="wf-card-sub">{{total}} record(s) · page {{pagination.page}} of {{pagination.pageCount}}</p>
             </div>
           </div>
 
@@ -160,95 +93,37 @@
               <table class="wf-table">
                 <thead>
                   <tr>
-                    {{sortLink "date" "Date"}}
-                    {{sortLink "employee" "Employee"}}
-                    <th>Shift</th>
-                    {{sortLink "timeIn" "Time in"}}
+                    <th>Employee name</th>
+                    <th>Attendance date</th>
+                    <th>Time in</th>
                     <th>Time out</th>
-                    <th>Break</th>
-                    {{sortLink "worked" "Worked" "wf-num"}}
-                    {{sortLink "late" "Late" "wf-num"}}
-                    <th class="wf-num">Undertime</th>
-                    <th class="wf-num">OT</th>
-                    {{sortLink "status" "Status"}}
-                    <th>Recorded by</th>
-                    {{#if canUpdate}}<th>Fix</th>{{/if}}
+                    <th class="wf-num">Total working hours</th>
+                    <th>Status</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {{#each rows}}
                     <tr>
+                      <td>
+                        <span class="wf-strong">{{employee.firstName}} {{employee.lastName}}</span>
+                        <div class="wf-muted wf-small">
+                          {{employee.employeeNo}}{{#if employee.department}} · {{employee.department.name}}{{/if}}
+                        </div>
+                      </td>
                       <td>{{formatDate workDate}}</td>
+                      <td>{{#if timeIn}}{{formatClock timeIn}}{{else}}—{{/if}}</td>
+                      <td>{{#if timeOut}}{{formatClock timeOut}}{{else}}—{{/if}}</td>
+                      <td class="wf-num">{{#if workedMinutes}}{{formatMinutes workedMinutes}}{{else}}—{{/if}}</td>
                       <td>
-                        <a href="/hr/employees/{{employee.id}}">{{employee.firstName}} {{employee.lastName}}</a>
-                        <div class="wf-muted wf-small">{{employee.employeeNo}}{{#if employee.department}} · {{employee.department.name}}{{/if}}</div>
-                      </td>
-                      <td>
-                        {{#if shift}}
-                          {{formatTime shift.startTime}}–{{formatTime shift.endTime}}
-                        {{else}}
-                          <span class="wf-muted wf-small">No shift</span>
-                        {{/if}}
-                      </td>
-                      <td>{{#if timeIn}}{{formatDateTime timeIn}}{{else}}—{{/if}}</td>
-                      <td>{{#if timeOut}}{{formatDateTime timeOut}}{{else}}—{{/if}}</td>
-                      <td>
-                        {{#if breakMinutes}}{{breakMinutes}} min{{else}}—{{/if}}
-                        {{#if breakStartedAt}}{{#unless breakEndedAt}}<span class="wf-badge wf-badge-amber">on break</span>{{/unless}}{{/if}}
-                      </td>
-                      <td class="wf-num">{{#if workedMinutes}}{{workedMinutes}} min{{else}}—{{/if}}</td>
-                      <td class="wf-num">{{lateMinutes}} min</td>
-                      <td class="wf-num">{{undertimeMinutes}} min</td>
-                      <td class="wf-num">{{overtimeMinutes}} min</td>
-                      <td>
-                        <span class="wf-badge {{#if (eq displayStatus "present")}}wf-badge-sage{{else}}{{#if (eq displayStatus "late")}}wf-badge-amber{{else}}{{#if (eq displayStatus "on_break")}}wf-badge-amber{{else}}{{#if (eq displayStatus "absent")}}wf-badge-wine{{else}}{{#if (eq displayStatus "not_yet")}}wf-badge-neutral{{else}}wf-badge-neutral{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}">
-                          {{titleCase displayStatus}}
+                        <span class="wf-badge {{#if (eq displayStatus "present")}}wf-badge-sage{{else}}{{#if (eq displayStatus "late")}}wf-badge-amber{{else}}{{#if (eq displayStatus "on_break")}}wf-badge-amber{{else}}{{#if (eq displayStatus "absent")}}wf-badge-wine{{else}}{{#if (eq displayStatus "half_day")}}wf-badge-info{{else}}wf-badge-neutral{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}">
+                          {{#if (eq displayStatus "on_break")}}On break{{else}}{{#if (eq displayStatus "not_yet")}}Not yet timed in{{else}}{{#if (eq displayStatus "half_day")}}Half day{{else}}{{titleCase displayStatus}}{{/if}}{{/if}}{{/if}}
                         </span>
-                        {{#if isCorrected}}<span class="wf-badge wf-badge-neutral" title="{{correctionReason}}">corrected</span>{{/if}}
+                        {{#if isCorrected}}<span class="wf-badge wf-badge-neutral" title="{{correctionReason}}">Corrected</span>{{/if}}
                       </td>
                       <td>
-                        {{#if recorder}}{{recorder.name}}{{else}}Self{{/if}}
-                        {{#if corrector}}<div class="wf-muted wf-small">fixed by {{corrector.name}}</div>{{/if}}
+                        <a class="wf-btn wf-btn-sm wf-btn-secondary" href="/hr/attendance/{{id}}">View record</a>
                       </td>
-                      {{#if ../canUpdate}}
-                        <td>
-                          <details>
-                            <summary class="wf-btn wf-btn-sm wf-btn-ghost">Correct</summary>
-                            <form method="POST" action="/hr/attendance/{{id}}/correct" style="margin-top:10px;min-width:260px">
-                              <input type="hidden" name="_csrf" value="{{../csrfToken}}">
-                              <div class="wf-field">
-                                <label>Status</label>
-                                <select class="wf-select" name="status">
-                                  {{#each ../statuses}}
-                                    <option value="{{this}}" {{#if (eq this ../status)}}selected{{/if}}>{{titleCase this}}</option>
-                                  {{/each}}
-                                </select>
-                              </div>
-                              <div class="wf-field">
-                                <label>Time in</label>
-                                <input class="wf-input" type="time" name="timeIn" value="{{#if timeIn}}{{formatTime timeIn}}{{/if}}">
-                              </div>
-                              <div class="wf-field">
-                                <label>Time out</label>
-                                <input class="wf-input" type="time" name="timeOut" value="{{#if timeOut}}{{formatTime timeOut}}{{/if}}">
-                              </div>
-                              <div class="wf-field">
-                                <label>Break minutes</label>
-                                <input class="wf-input" type="number" min="0" max="480" name="breakMinutes" value="{{breakMinutes}}">
-                              </div>
-                              <div class="wf-field">
-                                <label>Notes</label>
-                                <input class="wf-input" type="text" name="notes" maxlength="255" value="{{notes}}">
-                              </div>
-                              <div class="wf-field">
-                                <label>Reason (required)</label>
-                                <input class="wf-input" type="text" name="reason" maxlength="255" required minlength="5" placeholder="Why is this being corrected?">
-                              </div>
-                              <button class="wf-btn wf-btn-primary wf-btn-sm" type="submit">Save correction</button>
-                            </form>
-                          </details>
-                        </td>
-                      {{/if}}
                     </tr>
                   {{/each}}
                 </tbody>
@@ -270,18 +145,17 @@
             {{/if}}
           {{else}}
             <div class="wf-table-empty">
-              No attendance rows match these filters.{{#if currentUser.employeeId}} Employees clock in from <a href="/hr/me">My HR</a>.{{/if}}
+              No attendance records match these filters.
+              Try another date or clear the search{{#if currentUser.employeeId}} — you can also clock in from <a href="/hr/me">My HR</a>{{/if}}.
             </div>
           {{/if}}
         </section>
 
-        <div class="wf-alert wf-alert-info" style="margin-top:20px">
-          <span aria-hidden="true">i</span>
-          <span>
-            Absences are derived from schedules, clock-ins and approved leave. Corrections require a reason and are
-            written to the audit log with the values before and after.
-          </span>
-        </div>
+        {{#if canUpdate}}
+          <p class="wf-muted wf-small" style="margin-top:14px">
+            To fix a genuine mistake, open a record and choose <strong>Edit attendance record</strong>. Every correction needs a reason and is written to the audit log.
+          </p>
+        {{/if}}
       </main>
 
       {{> footer}}
