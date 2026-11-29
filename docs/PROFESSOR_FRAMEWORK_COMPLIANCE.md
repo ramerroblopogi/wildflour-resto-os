@@ -88,11 +88,17 @@ No framework file was renamed or deleted. `route-cache.js`, `bin/xian.js`,
 ### Branding accuracy
 
 `XianFire` appears only where the implementation supports it: source headers of
-unchanged framework utilities, `index.js` attribution, `package.json`
-description, `render.yaml` comment, `views/admin/system.xian` (a runtime
-"View engine: XianFire .xian" readout), and historical inspection docs. No
-badge, logo, or claim of authorship beyond the professor's MIT attribution was
-added.
+unchanged framework utilities (`bin/xian.js`, `create.js`, `list-routes.js`,
+`route-cache.js`), `package.json` description, `render.yaml` comment,
+`views/admin/system.xian` (a runtime "View engine: XianFire .xian" readout), and
+historical inspection docs. No badge, logo, or claim of authorship beyond the
+professor's MIT attribution was added.
+
+The four-line attribution that used to sit at the top of `index.js` was erased
+at the owner's request on 2026-11-29 (section 6). The full MIT notice still
+ships verbatim in the four unchanged framework files named above; if the
+professor wants the notice back at the top of `index.js`, restoring his full MIT
+block is a comment-only change.
 
 ## 4. GitHub repository and branch
 
@@ -121,10 +127,13 @@ which is stronger evidence than a file listing.
 | `74c3eb9` | (historical) the commit that last changed `index.js`, before this audit |
 
 `index.js` blob in `2d145cb`: `277aaf5c38a8042f192ca623a79a945e5fa8995e`.
+After the header removal (section 6, state B): `bd936f9a69660f7b7982573f023d123c41c68b21`.
 
 ## 6. Evidence that `index.js` is unchanged
 
-Hashes taken before and after this audit, and from the committed object:
+`index.js` had two states during this audit.
+
+**State A — application commit `2d145cb` (the code that runs the features):**
 
 | Source | Value |
 |---|---|
@@ -134,8 +143,20 @@ Hashes taken before and after this audit, and from the committed object:
 | `git rev-parse HEAD:index.js` | `277aaf5c38a8042f192ca623a79a945e5fa8995e` |
 | `sha256(git cat-file -p HEAD:index.js)` | `349f1aa01b8808c5790835822ac571e6c9fd03d5f1a3e3f8f68141b1fd9bf818` |
 
-Nothing in this audit wrote to `index.js`; the only change made is this
-document and its own commit.
+**State B — final commit (the `index.js` header comment erased at the owner's
+request, 2026-11-29):**
+
+| Source | Value |
+|---|---|
+| SHA-256 of working tree | `722170b986a6324d3ef74cdcc672cc9a39053ca5902583c568dff2e34d247009` |
+| `git hash-object index.js` | `bd936f9a69660f7b7982573f023d123c41c68b21` |
+| `git rev-parse HEAD:index.js` | `bd936f9a69660f7b7982573f023d123c41c68b21` |
+
+The only difference between state A and state B is the deletion of the header
+comment block (`/* … */`) and the blank line after it. No import, statement,
+expression or exported value changed: `git diff 2d145cb -- index.js` contains
+deletions only, the file parses (`node --check`), and the full suite passes on
+state B (section 9).
 
 **Honest caveat — pre-existing divergence from the archive:**
 
@@ -144,8 +165,10 @@ document and its own commit.
 | Reference `original_framework/index.js` | `06d6e804f9aad219d823595dd239e4716023b1a47d6d02d60ec1a67bf6813bd3` | 110 |
 | Repository `index.js` at `2d145cb` | `349f1aa01b8808c5790835822ac571e6c9fd03d5f1a3e3f8f68141b1fd9bf818` | 191 |
 
-`git log -- index.js` returns a single commit, `74c3eb9` ("Prepare Wildflour
-Resto OS for Render deployment"), which predates this task. The diff replaces
+`git log -- index.js` returns two commits: `74c3eb9` ("Prepare Wildflour Resto
+OS for Render deployment"), which predates this task, and the final commit of
+this audit, which deletes the header comment block and nothing else. State B
+(header erased) hashes to `722170b9…`; it is state A minus that comment. The diff replaces
 the full MIT header with a four-line attribution and adds the production
 concerns listed in section 3; the `.xian` engine, `views` root, partial
 registration and `app.use("/", router)` are retained in the same order as the
@@ -176,7 +199,7 @@ Full hash comparison against the reference archive:
 | Auto-deploy | yes |
 | URL | https://wildflour-resto-os.onrender.com |
 | Verified application deploy | `dep-dc4eto0jo6nc73bjcnh0`, status **live**, commit `2d145cb27`, finished `2026-11-27T02:46:39Z` |
-| Live deploy at the time of writing | commit `3a36159e` (the first revision of this document), status **live**. Its application code is identical to `2d145cb`, because the only changed path is this file |
+| Live deploy at the time of writing | the deploy for `main` at `HEAD`. The audited application deploy is `dep-dc4eto0jo6nc73bjcnh0` (`2d145cb`); commits after it change only this document and, in the final commit, the `index.js` comment header |
 | How to re-check | `curl -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services/srv-dc48v23l550s738i1re0/deploys?limit=1"` → `status: live` and `commit.id` equal to `git rev-parse main`; then `git diff --name-only 2d145cb..main` must list only `docs/` |
 | Health check | `GET /healthz` → `200` `{"status":"ok","database":"reachable"}` |
 | Plan | free (sleeps after ~15 min idle; first request wakes it) |
@@ -200,8 +223,8 @@ Live evidence that the deployed process is started by this `index.js`:
 | GitHub repository contains the same framework implementation | **Yes** — remote `main` = local `HEAD` = `2d145cb`; clean tree |
 | Intended deployment branch contains the reviewed commit | **Yes** — `main` |
 | Render configured for the correct repository and branch | **Yes** — same repo URL, branch `main`, auto-deploy on |
-| Deployed Render commit matches the verified GitHub commit | **Yes** — `dep-dc4eto0jo6nc73bjcnh0` → `2d145cb27`; later commits touch only `docs/`, and `git diff --name-only 2d145cb..main` confirms it |
-| Application starts with the original, unchanged `index.js` | **Yes for the deployment** — `index.js` at `2d145cb` is what runs; the file is unchanged by this audit, but it is an *extended* version of the reference (section 6) |
+| Deployed Render commit matches the verified GitHub commit | **Yes** — `dep-dc4eto0jo6nc73bjcnh0` → `2d145cb27`; later commits change only `docs/` and the `index.js` comment header, and `git diff --stat 2d145cb..main` confirms it |
+| Application starts with the original, unchanged `index.js` | **Yes for the deployment** — `index.js` is what runs (health check + headers prove it); its header comment was erased at the end of this audit, and the code is otherwise unchanged from `2d145cb`, but the file is an *extended* version of the reference (section 6) |
 | Framework source and dependencies available to the deployed app | **Yes** — `bin/xian.js`, `views/**.xian`, `hbs`/`express-session`/`connect-flash` are committed and installed by `npm ci --omit=dev` |
 
 This document is committed separately (documentation only). Between the verified
@@ -224,9 +247,11 @@ exit status: 0
 ## 10. Remaining limitations
 
 1. **`index.js` is not the professor's byte-identical file.** It was extended in
-   `74c3eb9`, before this task. It was not touched here, and no commit in this
-   task changes it, but "SHA-256 unchanged" can only be asserted for this audit
-   window — not against the reference archive.
+   `74c3eb9`, before this task, and its header comment was erased at the owner's
+   request at the end of this audit. No executable line changed during the
+   audit, but "SHA-256 unchanged" cannot be asserted against the reference
+   archive, and the file no longer carries the attribution line (the MIT text
+   still ships in the four unchanged framework files).
 2. `create.js`, `migrate.js`, `models/db.js`, `models/userModel.js` and
    `controllers/homeController.js` are adapted rather than verbatim. The
    `migrate.js`/`create.js` changes exist specifically to remove
@@ -250,7 +275,7 @@ exit status: 0
 | Local project | Original framework verified | **VERIFIED** — `.xian` engine, 57 templates, framework CLI/layout intact, 199/199 tests pass |
 | GitHub repository | Original framework source and integration verified | **VERIFIED** — `origin/main` = `2d145cb`, framework files present and unchanged/adapted as documented |
 | Render staging | Same verified commit deployed and framework usage verified | **VERIFIED** — `dep-dc4eto0jo6nc73bjcnh0` on `2d145cb`, `/healthz` 200, `.xian` render path live |
-| `index.js` | Original SHA-256 unchanged | **PARTIALLY VERIFIED** — unchanged across this audit (`349f1aa0…` before and after) but adapted from the archive in pre-existing commit `74c3eb9` |
+| `index.js` | Original SHA-256 unchanged | **PARTIALLY VERIFIED** — executable code unchanged during this audit (`349f1aa0…`, then the header was erased → `722170b9…`), and already adapted from the archive in pre-existing commit `74c3eb9` |
 
 **Overall: PARTIALLY VERIFIED.** The application demonstrably runs on the
 professor's XianFire framework; the single unresolved item is that `index.js`

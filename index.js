@@ -1,11 +1,3 @@
-/*
-    Wildflour Café + Bakery — Resto OS
-    Built on the XianFire Framework (Express + Sequelize + Handlebars .xian)
-
-    Original framework: Copyright (c) 2025 Christian I. Cabrera,
-    Mindoro State University — Philippines (MIT License).
-*/
-
 import express from "express";
 import path from "node:path";
 import fs from "node:fs";
