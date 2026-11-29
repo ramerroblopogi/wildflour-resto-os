@@ -246,20 +246,125 @@
       });
     }
 
-    var reservation = cartForm.querySelector("[data-reservation]");
-    if (reservation) {
-      reservation.addEventListener("change", function () {
-        var option = reservation.options[reservation.selectedIndex];
-        if (!option || !option.value) return;
-        var type = cartForm.querySelector("[data-order-type]");
-        var table = cartForm.querySelector("[data-table]");
-        var guest = cartForm.querySelector("[data-guest-label]");
-        if (type) type.value = "dine_in";
-        var tableId = option.getAttribute("data-table");
-        if (table && tableId) table.value = tableId;
-        if (guest && !guest.value) guest.value = option.getAttribute("data-guest") || "";
+    /* ── Order type: Walk-in ↔ Reserved ↔ Takeaway ──────────────────────
+       Only reservation-owned fields are reset. The cart, a guest label the
+       cashier typed and kitchen notes always survive a type change. Values
+       this script wrote itself are tracked, so a reset never destroys typing. */
+    var orderTypeField = cartForm.querySelector("[data-order-type]");
+    var reservationPanel = cartForm.querySelector("[data-reservation-panel]");
+    /* Scope to the select: reservation <option>s carry their own data hooks. */
+    var reservationSelect = cartForm.querySelector("select[data-reservation]");
+    var tablePanel = cartForm.querySelector("[data-table-field]");
+    var tableSelect = cartForm.querySelector("select[data-table]");
+    var guestInput = cartForm.querySelector("[data-guest-label]");
+    var autoGuest = "";
+    var autoTable = "";
+
+    function isReserved() {
+      return Boolean(orderTypeField && orderTypeField.value === "reserved");
+    }
+
+    function isTakeaway() {
+      return Boolean(orderTypeField && orderTypeField.value === "takeaway");
+    }
+
+    function selectedReservation() {
+      if (!reservationSelect || !reservationSelect.value) return null;
+      return reservationSelect.options[reservationSelect.selectedIndex] || null;
+    }
+
+    function clearGuest() {
+      if (guestInput && autoGuest && guestInput.value === autoGuest) {
+        guestInput.value = "";
+      }
+      autoGuest = "";
+    }
+
+    function clearTable() {
+      if (tableSelect && (!autoTable || tableSelect.value === autoTable)) {
+        tableSelect.value = "";
+      }
+      autoTable = "";
+    }
+
+    function applyReservation() {
+      var option = selectedReservation();
+      if (!option) return;
+      var guestName = option.getAttribute("data-reservation-guest") || "";
+      if (guestInput && guestName && !guestInput.value) {
+        guestInput.value = guestName;
+        autoGuest = guestName;
+      }
+      var tableId = option.getAttribute("data-reservation-table");
+      if (tableSelect && tableId) {
+        if (!tableSelect.value) {
+          tableSelect.value = tableId;
+          autoTable = tableId;
+        } else if (tableSelect.value === tableId) {
+          /* Arrived from ?reservation=&table=; treat it as reservation-owned. */
+          autoTable = tableId;
+        }
+      }
+    }
+
+    function forgetReservation() {
+      clearGuest();
+      clearTable();
+      if (reservationSelect) reservationSelect.value = "";
+    }
+
+    function syncOrderMode(confirmLoss) {
+      var reserved = isReserved();
+
+      if (!reserved && confirmLoss && selectedReservation()) {
+        var label = isTakeaway() ? "Takeaway" : "Walk-in";
+        var proceed = window.confirm(
+          label +
+            " clears the selected reservation, its guest name and its table. " +
+            "The cart and kitchen notes stay. Continue?"
+        );
+        if (!proceed) {
+          if (orderTypeField) orderTypeField.value = "reserved";
+          return;
+        }
+      }
+
+      if (reservationPanel) reservationPanel.hidden = !reserved;
+      if (reservationSelect) {
+        reservationSelect.disabled = !reserved;
+        reservationSelect.required = reserved;
+      }
+      if (!reserved) forgetReservation();
+
+      var tableAllowed = !isTakeaway();
+      if (tablePanel) tablePanel.hidden = !tableAllowed;
+      if (tableSelect) tableSelect.disabled = !tableAllowed;
+      if (!tableAllowed) {
+        if (tableSelect) tableSelect.value = "";
+        autoTable = "";
+      }
+    }
+
+    if (orderTypeField) {
+      orderTypeField.addEventListener("change", function () {
+        syncOrderMode(true);
       });
     }
+
+    if (reservationSelect) {
+      reservationSelect.addEventListener("change", function () {
+        /* Drop the previous reservation's autofill before applying the new one. */
+        clearGuest();
+        if (tableSelect && autoTable && tableSelect.value === autoTable) {
+          tableSelect.value = "";
+        }
+        autoTable = "";
+        if (isReserved()) applyReservation();
+      });
+    }
+
+    syncOrderMode(false);
+    if (isReserved()) applyReservation();
 
     render();
   }

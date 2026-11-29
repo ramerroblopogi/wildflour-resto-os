@@ -201,12 +201,27 @@ export const newOrder = async (req, res) => {
     uncategorised,
     menuItems,
     tables,
-    seatedReservations: seated.filter(
-      (reservation) => !(reservation.posOrders || []).length
-    ),
+    /* Plain objects: the template must always render a non-empty option value,
+       and Handlebars only reads own properties reliably. */
+    seatedReservations: seated
+      .filter((reservation) => !(reservation.posOrders || []).length)
+      .map((reservation) => ({
+        id: reservation.id,
+        code: reservation.code,
+        guestName: reservation.guestName,
+        partySize: reservation.partySize,
+        tableId: reservation.tableId,
+      })),
     preselectedReservation: Number(req.query.reservation) || "",
     preselectedTable: Number(req.query.table) || "",
-    preselectedType: req.query.type === "takeaway" ? "takeaway" : "dine_in",
+    /* Arriving from a reservation link starts in reserved mode so the booking,
+       its guest and its table are already selected. */
+    preselectedType:
+      req.query.type === "takeaway"
+        ? "takeaway"
+        : Number(req.query.reservation)
+          ? "reserved"
+          : "walk_in",
     canApprove: can(req.user, "pos", "delete"),
   });
 };
@@ -218,6 +233,7 @@ export const createOrderAction = async (req, res) => {
       items: parseCart(req.body.items),
       orderType: req.body.order_type,
       tableId: req.body.table_id || null,
+      /* The service ignores this for walk-in and takeaway orders. */
       reservationId: req.body.reservation_id || null,
       guestLabel: req.body.guest_label,
       notes: req.body.notes,

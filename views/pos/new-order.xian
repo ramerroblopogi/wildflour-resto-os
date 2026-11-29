@@ -116,21 +116,34 @@
                 </div>
               </noscript>
 
+              {{! Field ownership. Reserved-only: the reservation select and the
+                  guest label / table values it auto-fills. Walk-in-only: the table
+                  chosen by hand. Independent and never reset: cart, guest label
+                  typed by the cashier, kitchen notes. The order type decides which
+                  of these are submitted at all. }}
               <div class="wf-pos-fields">
                 <div class="wf-field">
                   <label for="order-type">Order type</label>
                   <select class="wf-select" id="order-type" name="order_type" data-order-type>
-                    <option value="dine_in" {{#if (eq preselectedType "dine_in")}}selected{{/if}}>Dine-in</option>
+                    <option value="walk_in" {{#if (eq preselectedType "walk_in")}}selected{{/if}}>Walk-in</option>
+                    <option value="reserved" {{#if (eq preselectedType "reserved")}}selected{{/if}}{{#unless seatedReservations.length}} disabled{{/unless}}>Reserved</option>
                     <option value="takeaway" {{#if (eq preselectedType "takeaway")}}selected{{/if}}>Takeaway</option>
                   </select>
+                  <p class="wf-help">
+                    Walk-in clears reservation details. Takeaway hides the table.
+                  </p>
+                  {{#unless seatedReservations.length}}
+                    <p class="wf-help">Reserved is unavailable until a booking is seated.</p>
+                  {{/unless}}
                 </div>
 
-                <div class="wf-field">
-                  <label for="reservation-id">Seated reservation (optional)</label>
-                  <select class="wf-select" id="reservation-id" name="reservation_id" data-reservation>
-                    <option value="">Walk-in / no reservation</option>
+                <div class="wf-field" data-reservation-panel {{#unless (eq preselectedType "reserved")}}hidden{{/unless}}>
+                  <label for="reservation-id">Seated reservation</label>
+                  <select class="wf-select" id="reservation-id" name="reservation_id" data-reservation
+                    {{#if (eq preselectedType "reserved")}}required{{else}}disabled{{/if}}>
+                    <option value="">Choose a seated reservation</option>
                     {{#each seatedReservations}}
-                      <option value="{{id}}" data-guest="{{guestName}}" {{#if tableId}}data-table="{{tableId}}"{{/if}}
+                      <option value="{{id}}" data-reservation-guest="{{guestName}}" {{#if tableId}}data-reservation-table="{{tableId}}"{{/if}}
                         {{#if (eq id ../preselectedReservation)}}selected{{/if}}>
                         {{code}} · {{guestName}} · party of {{partySize}}
                       </option>
@@ -138,7 +151,7 @@
                   </select>
                 </div>
 
-                <div class="wf-field">
+                <div class="wf-field" data-table-field {{#if (eq preselectedType "takeaway")}}hidden{{/if}}>
                   <label for="table-id">Table (optional)</label>
                   <select class="wf-select" id="table-id" name="table_id" data-table>
                     <option value="">No table</option>
@@ -150,7 +163,7 @@
 
                 <div class="wf-field">
                   <label for="guest-label">Guest label (optional)</label>
-                  <input class="wf-input" id="guest-label" name="guest_label" type="text" maxlength="120" placeholder="e.g.table of 4 by the window" data-guest-label>
+                  <input class="wf-input" id="guest-label" name="guest_label" type="text" maxlength="120" placeholder="e.g. table of 4 by the window" data-guest-label>
                 </div>
 
                 <div class="wf-field">

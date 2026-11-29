@@ -368,6 +368,39 @@ function normaliseLines(items = []) {
   return [...merged.values()];
 }
 
+/**
+ * One dropdown, two stored facts. `pos_orders.order_type` only knows
+ * dine_in | takeaway, so a reserved booking is stored as dine_in with a
+ * reservation attached. A walk-in order must never carry reservation data.
+ *
+ * "dine_in" stays accepted for older callers: a reservation ID passed with it
+ * still means reserved, which keeps the pre-existing behaviour intact.
+ */
+export function resolveOrderMode({ orderType = "dine_in", reservationId = null } = {}) {
+  const requested = String(orderType || "dine_in").trim().toLowerCase();
+  const legacyReserved = requested === "dine_in" && Boolean(reservationId);
+
+  if (requested === "reserved" || legacyReserved) {
+    const id = Number(reservationId);
+    if (!Number.isInteger(id) || id <= 0) {
+      throw new PosError("Choose a seated reservation for a reserved order.", {
+        status: 422,
+        code: "RESERVATION_REQUIRED",
+      });
+    }
+    return { mode: "reserved", orderType: "dine_in", reservationId: id };
+  }
+  if (requested === "walk_in" || requested === "dine_in") {
+    return { mode: "walk_in", orderType: "dine_in", reservationId: null };
+  }
+  if (requested === "takeaway") {
+    return { mode: "walk_in", orderType: "takeaway", reservationId: null };
+  }
+  throw new PosError("Order type must be walk-in, reserved or takeaway.", {
+    code: "INVALID_ORDER_TYPE",
+  });
+}
+
 export async function createOrder({
   user,
   items = [],
@@ -378,11 +411,8 @@ export async function createOrder({
   notes = null,
 } = {}) {
   const lines = normaliseLines(items);
-  if (!["dine_in", "takeaway"].includes(orderType)) {
-    throw new PosError("Order type must be dine-in or takeaway.", {
-      code: "INVALID_ORDER_TYPE",
-    });
-  }
+  /* Walk-in and takeaway drop any reservation data the browser still posted. */
+  const mode = resolveOrderMode({ orderType, reservationId });
 
   const settings = await loadPosSettings();
 
@@ -413,8 +443,8 @@ export async function createOrder({
     }
 
     let reservation = null;
-    if (reservationId) {
-      reservation = await Reservation.findByPk(reservationId, {
+    if (mode.reservationId) {
+      reservation = await Reservation.findByPk(mode.reservationId, {
         transaction,
         lock: transaction.LOCK.UPDATE,
       });
@@ -488,7 +518,7 @@ export async function createOrder({
       order = await PosOrder.create(
         {
           orderNo,
-        orderType: reservation ? "dine_in" : orderType,
+          orderType: mode.orderType,
         tableId: resolvedTableId,
         reservationId: reservation?.id || null,
         activeReservationKey: reservation?.id || null,
@@ -537,6 +567,7 @@ export async function createOrder({
       metadata: {
         orderNo: order.orderNo,
         orderType: order.orderType,
+        orderMode: mode.mode,
         subtotal: totals.subtotal,
         taxAmount: totals.taxAmount,
         total: totals.total,
