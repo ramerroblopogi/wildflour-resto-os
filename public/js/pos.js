@@ -291,7 +291,8 @@
       var option = selectedReservation();
       if (!option) return;
       var guestName = option.getAttribute("data-reservation-guest") || "";
-      if (guestInput && guestName && !guestInput.value) {
+      if (guestInput && guestName) {
+        /* The booking's guest wins: a typed walk-in label must not survive. */
         guestInput.value = guestName;
         autoGuest = guestName;
       }
