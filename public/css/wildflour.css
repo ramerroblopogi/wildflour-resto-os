@@ -1851,23 +1851,162 @@ code,
   margin-top: 22px;
 }
 
+.wf-receipt-paper {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--wf-muted);
+}
+
+.wf-receipt-paper a {
+  color: var(--wf-ink);
+  text-decoration: underline;
+}
+
+.wf-receipt-paper a.is-active {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.wf-receipt-reprint {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border: 1px solid var(--wf-wine, #7a2b34);
+  border-radius: 999px;
+  color: var(--wf-wine, #7a2b34);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+
+.wf-receipt-item-name {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.wf-receipt-print-error {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--wf-wine, #7a2b34);
+  border-radius: var(--wf-radius);
+  font-size: 12px;
+  color: var(--wf-wine, #7a2b34);
+}
+
+/* Thermal preview widths on screen */
+.wf-paper-58 .wf-receipt,
+.wf-paper-80 .wf-receipt {
+  font-size: 11px;
+  padding: 18px 16px;
+}
+
+.wf-paper-58 .wf-receipt {
+  width: min(58mm, 100%);
+}
+
+.wf-paper-80 .wf-receipt {
+  width: min(80mm, 100%);
+}
+
+.wf-paper-58 .wf-receipt-brand,
+.wf-paper-80 .wf-receipt-brand {
+  font-size: 17px;
+}
+
+.wf-paper-58 .wf-receipt-meta,
+.wf-paper-80 .wf-receipt-meta {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.wf-paper-58 .wf-receipt-table th,
+.wf-paper-58 .wf-receipt-table td,
+.wf-paper-80 .wf-receipt-table th,
+.wf-paper-80 .wf-receipt-table td {
+  padding: 5px 2px;
+  font-size: 10.5px;
+}
+
+/* Named pages let one stylesheet serve 58 mm, 80 mm and plain paper. */
+@page wf-receipt-58 {
+  size: 58mm auto;
+  margin: 2mm;
+}
+
+@page wf-receipt-80 {
+  size: 80mm auto;
+  margin: 3mm;
+}
+
+.wf-paper-58 {
+  page: wf-receipt-58;
+}
+
+.wf-paper-80 {
+  page: wf-receipt-80;
+}
+
 @media print {
   body.wf-receipt-page {
     background: #fff;
     padding: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .wf-receipt {
     width: 100%;
+    max-width: none;
     margin: 0;
     padding: 0;
     border: 0;
     border-radius: 0;
     box-shadow: none;
+    font-size: 11px;
+    line-height: 1.35;
   }
 
-  .wf-receipt-actions {
+  .wf-paper-58 .wf-receipt,
+  .wf-paper-80 .wf-receipt {
+    font-family: "Courier New", ui-monospace, monospace;
+    font-size: 9.5px;
+  }
+
+  .wf-receipt-actions,
+  .wf-receipt-paper,
+  .wf-receipt-print-error {
     display: none !important;
+  }
+
+  .wf-receipt-table {
+    table-layout: fixed;
+  }
+
+  .wf-receipt-table th:first-child,
+  .wf-receipt-table td:first-child {
+    width: 46%;
+  }
+
+  .wf-receipt-table thead {
+    display: table-header-group;
+  }
+
+  .wf-receipt-table tr,
+  .wf-receipt-totals > div,
+  .wf-receipt-foot {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .wf-receipt-note {
+    font-size: 9px;
+  }
+
+  a[href]::after {
+    content: none !important;
   }
 }
 

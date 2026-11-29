@@ -93,7 +93,11 @@
                       <td>
                         <span class="wf-badge {{#if (eq kitchenStatus "ready")}}wf-badge-sage{{else}}{{#if (eq kitchenStatus "preparing")}}wf-badge-amber{{else}}{{#if (eq kitchenStatus "cancelled")}}wf-badge-wine{{else}}wf-badge-neutral{{/if}}{{/if}}{{/if}}">{{titleCase kitchenStatus}}</span>
                       </td>
-                      <td>{{#if receipt}}<code>{{receipt.receiptNo}}</code>{{else}}—{{/if}}</td>
+                      <td>
+                        {{#if receipt}}
+                          <a href="/pos/orders/{{id}}/receipt?print=1" target="_blank" rel="noopener" title="Print receipt {{receipt.receiptNo}}"><code>{{receipt.receiptNo}}</code></a>
+                        {{else}}—{{/if}}
+                      </td>
                       <td><a class="wf-btn wf-btn-sm wf-btn-secondary" href="/pos/orders/{{id}}">Open</a></td>
                     </tr>
                   {{/each}}

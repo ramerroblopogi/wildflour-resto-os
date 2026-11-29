@@ -1,28 +1,35 @@
 {{> head}}
-<body class="wf-receipt-page">
-  <main class="wf-receipt" aria-label="Internal sales receipt">
+<body class="wf-receipt-page wf-paper-{{paper}}" data-auto-print="{{#if autoPrint}}1{{else}}0{{/if}}">
+  <main class="wf-receipt" aria-label="Printable sales receipt">
     <header class="wf-receipt-head">
       <div class="wf-receipt-brand">{{brand.restaurantName}}</div>
       <div class="wf-receipt-branch">{{brand.branch}}</div>
-      <div class="wf-receipt-kind">Internal sales receipt</div>
+      {{#if restaurantAddress}}<div class="wf-receipt-branch">{{restaurantAddress}}</div>{{/if}}
+      {{#if restaurantPhone}}<div class="wf-receipt-branch">{{restaurantPhone}}</div>{{/if}}
+      <div class="wf-receipt-kind">
+        Internal sales receipt
+        {{#if reprint}}<span class="wf-receipt-reprint">Reprint</span>{{/if}}
+      </div>
     </header>
 
     <div class="wf-receipt-meta">
       <div><span>Receipt</span><strong>{{receipt.receiptNo}}</strong></div>
       <div><span>Order</span><strong>{{receipt.orderNo}}</strong></div>
-      <div><span>Issued</span><strong>{{formatDateTime receipt.issuedAt}}</strong></div>
+      <div><span>Date</span><strong>{{formatDateTime receipt.issuedAt}}</strong></div>
       <div><span>Cashier</span><strong>{{#if receipt.cashierName}}{{receipt.cashierName}}{{else}}—{{/if}}</strong></div>
-      <div><span>Type</span><strong>{{titleCase receipt.orderType}}{{#if receipt.tableLabel}} · {{receipt.tableLabel}}{{/if}}</strong></div>
+      <div><span>Type</span><strong>{{titleCase receipt.orderType}}</strong></div>
+      {{#if receipt.tableLabel}}<div><span>Table</span><strong>{{receipt.tableLabel}}</strong></div>{{/if}}
       {{#if receipt.guestLabel}}<div><span>Guest</span><strong>{{receipt.guestLabel}}</strong></div>{{/if}}
+      <div><span>Status</span><strong>{{#if (eq order.status "paid")}}Paid in full{{else}}{{titleCase order.status}}{{/if}}</strong></div>
     </div>
 
     <table class="wf-receipt-table">
       <thead><tr><th>Item</th><th class="wf-num">Qty</th><th class="wf-num">Unit</th><th class="wf-num">Amount</th></tr></thead>
       <tbody>
-        {{#each receipt.lines}}
+        {{#each receiptLines}}
           <tr>
             <td>
-              {{name}}
+              <span class="wf-receipt-item-name">{{name}}</span>
               {{#if notes}}<div class="wf-receipt-note">{{notes}}</div>{{/if}}
             </td>
             <td class="wf-num">{{quantity}}</td>
@@ -44,15 +51,15 @@
     </dl>
 
     {{#if receipt.discountReference}}
-      <p class="wf-receipt-discount">Discount ID: {{receipt.discountReference}}</p>
+      <p class="wf-receipt-discount">{{titleCase receipt.discountType}} ID: {{receipt.discountReference}}</p>
     {{/if}}
 
     <div class="wf-receipt-payments">
-      <h2>Payments</h2>
+      <h2>Payment</h2>
       <table class="wf-receipt-table">
         <thead><tr><th>Method</th><th class="wf-num">Amount</th><th class="wf-num">Tendered</th><th class="wf-num">Change</th></tr></thead>
         <tbody>
-          {{#each receipt.payments}}
+          {{#each receiptPayments}}
             <tr>
               <td>{{titleCase method}}{{#if referenceNo}}<div class="wf-receipt-note">{{referenceNo}}</div>{{/if}}</td>
               <td class="wf-num">{{formatMoney amount}}</td>
@@ -66,14 +73,27 @@
     </div>
 
     <footer class="wf-receipt-foot">
-      <p>{{receiptFooter}}</p>
+      {{#if receiptFooter}}<p>{{receiptFooter}}</p>{{/if}}
+      {{#if restaurantPhone}}<p>Customer service: {{restaurantPhone}}</p>{{/if}}
       <p class="wf-receipt-disclaimer">{{brand.disclaimer}}</p>
     </footer>
+
+    <p class="wf-receipt-print-error" data-print-error hidden>
+      Printing could not start automatically. Use your browser's Print command or the button below.
+    </p>
 
     <div class="wf-receipt-actions">
       <button class="wf-btn wf-btn-primary" type="button" data-print>Print receipt</button>
       <a class="wf-btn wf-btn-secondary" href="/pos/orders/{{order.id}}">Back to order</a>
-      <a class="wf-btn wf-btn-ghost" href="/pos/orders">All orders</a>
+      <a class="wf-btn wf-btn-ghost" href="/pos/orders/{{order.id}}/receipt?reprint=1{{#if (eq paper "58")}}&paper=58{{/if}}{{#if (eq paper "80")}}&paper=80{{/if}}">Reprint copy</a>
+    </div>
+
+    <div class="wf-receipt-paper" aria-label="Receipt paper size">
+      <span>Paper</span>
+      <a class="{{#if (eq paper "58")}}is-active{{/if}}" href="/pos/orders/{{order.id}}/receipt?paper=58{{#if autoPrint}}&print=1{{/if}}">58 mm</a>
+      <a class="{{#if (eq paper "80")}}is-active{{/if}}" href="/pos/orders/{{order.id}}/receipt?paper=80{{#if autoPrint}}&print=1{{/if}}">80 mm</a>
+      <a class="{{#if (eq paper "a4")}}is-active{{/if}}" href="/pos/orders/{{order.id}}/receipt{{#if autoPrint}}?print=1{{/if}}">A4 / Letter</a>
+      <a href="/pos/orders">All orders</a>
     </div>
   </main>
 

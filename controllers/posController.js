@@ -31,6 +31,7 @@ import {
   findOpenShift,
 } from "../services/posService.js";
 import { getSettings } from "../services/settingsService.js";
+import { recordAudit } from "../services/auditService.js";
 import { can } from "../middleware/auth.js";
 import { manilaDate } from "../services/sequenceService.js";
 import { round2 } from "../services/pricingService.js";
@@ -422,20 +423,94 @@ export const refundAction = async (req, res) => {
   }
 };
 
+const RECEIPT_PAPERS = new Set(["58", "80", "a4"]);
+
+function parseReceiptLines(value) {
+  if (!value) return [];
+  if (Array.isArray(value)) return value;
+  if (typeof value === "string") {
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+/**
+ * Printable receipt. The page is a pure read of the immutable snapshot written
+ * when the payment was committed: nothing here recalculates money, records a
+ * payment, deducts stock or changes the order status.
+ */
 export const receipt = async (req, res) => {
-  const order = await getOrderDetail(req.params.id);
-  const receiptRow = order.receipt || (await PosReceipt.findOne({ where: { orderId: order.id } }));
+  const orderId = Number.parseInt(req.params.id, 10);
+  if (!Number.isInteger(orderId) || orderId < 1) {
+    req.flash("error_msg", "That receipt link is not valid.");
+    return res.redirect("/pos/orders");
+  }
+
+  let order;
+  try {
+    order = await getOrderDetail(orderId);
+  } catch (error) {
+    if (error?.code === "ORDER_NOT_FOUND") {
+      req.flash("error_msg", "That order could not be found, so its receipt cannot be printed.");
+      return res.redirect("/pos/orders");
+    }
+    throw error;
+  }
+
+  const receiptRow = await PosReceipt.findOne({ where: { orderId: order.id } });
   if (!receiptRow) {
-    req.flash("error_msg", "This order does not have a receipt yet.");
+    req.flash(
+      "error_msg",
+      "This order does not have a receipt yet. A receipt is issued once the order is paid in full."
+    );
     return res.redirect(`/pos/orders/${order.id}`);
   }
-  const receiptFooter = await getSettings(["pos_receipt_footer"]);
+
+  const settings = await getSettings([
+    "pos_receipt_footer",
+    "restaurant_address",
+    "restaurant_phone",
+  ]);
+
+  const paper = RECEIPT_PAPERS.has(String(req.query.paper)) ? String(req.query.paper) : "a4";
+  const autoPrint = String(req.query.print) === "1";
+  const reprint = String(req.query.reprint) === "1";
+
+  const receiptLines = parseReceiptLines(receiptRow.lines);
+  const receiptPayments = parseReceiptLines(receiptRow.payments);
+
+  try {
+    await recordAudit({
+      userId: req.user?.id ?? null,
+      action: reprint ? "pos.receipt_reprinted" : "pos.receipt_viewed",
+      module: "pos",
+      entityType: "pos_receipt",
+      entityId: receiptRow.id,
+      description: `${reprint ? "Reprinted" : "Viewed"} receipt ${receiptRow.receiptNo} for ${order.orderNo}`,
+      metadata: { receiptNo: receiptRow.receiptNo, orderNo: order.orderNo, paper, autoPrint },
+      req,
+    });
+  } catch {
+    // Auditing must never block a reprint.
+  }
 
   return res.render("pos/receipt", {
     title: `Receipt ${receiptRow.receiptNo}`,
     receipt: receiptRow,
+    receiptLines,
+    receiptPayments,
     order,
-    receiptFooter: receiptFooter.pos_receipt_footer || "",
+    paper,
+    autoPrint,
+    reprint,
+    receiptFooter: settings.pos_receipt_footer || "",
+    restaurantAddress: settings.restaurant_address || "",
+    restaurantPhone: settings.restaurant_phone || "",
   });
 };
 

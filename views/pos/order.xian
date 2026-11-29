@@ -21,7 +21,8 @@
           <div class="wf-actions">
             <span class="wf-badge {{#if (eq order.status "paid")}}wf-badge-sage{{else}}{{#if (eq order.status "voided")}}wf-badge-neutral{{else}}{{#if (eq order.status "refunded")}}wf-badge-amber{{else}}wf-badge-info{{/if}}{{/if}}{{/if}}">{{titleCase order.status}}</span>
             {{#if order.receipt}}
-              <a class="wf-btn wf-btn-secondary" href="/pos/orders/{{order.id}}/receipt">View receipt</a>
+              <a class="wf-btn wf-btn-primary" href="/pos/orders/{{order.id}}/receipt?print=1" data-print-link>Print receipt</a>
+              <a class="wf-btn wf-btn-secondary" href="/pos/orders/{{order.id}}/receipt">Preview receipt</a>
             {{/if}}
             <a class="wf-btn wf-btn-ghost" href="/pos/orders">Order history</a>
           </div>

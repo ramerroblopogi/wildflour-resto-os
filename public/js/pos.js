@@ -23,9 +23,34 @@
   /* ── Print button ─────────────────────────────────────────────────────── */
   var printButton = document.querySelector("[data-print]");
   if (printButton) {
-    printButton.addEventListener("click", function () {
-      window.print();
-    });
+    var printError = document.querySelector("[data-print-error]");
+    var printTimer = null;
+
+    var startPrint = function () {
+      if (printTimer) window.clearTimeout(printTimer);
+      printButton.disabled = true;
+      printButton.textContent = "Preparing…";
+      if (printError) printError.hidden = true;
+      /* Let the disabled state paint before the modal print dialog blocks JS. */
+      window.setTimeout(function () {
+        try {
+          window.print();
+        } catch (error) {
+          if (printError) printError.hidden = false;
+        } finally {
+          printButton.disabled = false;
+          printButton.textContent = "Print receipt";
+        }
+      }, 120);
+    };
+
+    printButton.addEventListener("click", startPrint);
+
+    /* ?print=1 opens the dialog on arrival; the button stays as the fallback
+       when a browser refuses to print without a user gesture. */
+    if (document.body.getAttribute("data-auto-print") === "1") {
+      printTimer = window.setTimeout(startPrint, 300);
+    }
   }
 
   /* ── Confirmation dialogs ─────────────────────────────────────────────── */
