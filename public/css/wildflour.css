@@ -1930,25 +1930,9 @@ code,
   font-size: 10.5px;
 }
 
-/* Named pages let one stylesheet serve 58 mm, 80 mm and plain paper. */
-@page wf-receipt-58 {
-  size: 58mm auto;
-  margin: 2mm;
-}
-
-@page wf-receipt-80 {
-  size: 80mm auto;
-  margin: 3mm;
-}
-
-.wf-paper-58 {
-  page: wf-receipt-58;
-}
-
-.wf-paper-80 {
-  page: wf-receipt-80;
-}
-
+/* Thermal paper sizes are declared with an @page block in the receipt view so
+   the browser print dialog defaults to the roll width; these classes only
+   shape the on-screen preview. */
 @media print {
   body.wf-receipt-page {
     background: #fff;

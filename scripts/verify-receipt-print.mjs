@@ -151,9 +151,22 @@ async function main() {
       };
     });
     check("58 mm layout applies", narrow.pageClass.includes("wf-paper-58") && narrow.width <= 220, JSON.stringify(narrow));
-    await page.pdf({ path: "/tmp/receipt-58.pdf", width: "58mm", height: "240mm", printBackground: true });
-    const pdf58 = fs.statSync("/tmp/receipt-58.pdf");
-    check("58 mm PDF generated", pdf58.size > 1500, `${pdf58.size} bytes`);
+    const contentHeight = await page.evaluate(() =>
+      Math.ceil(document.querySelector(".wf-receipt").getBoundingClientRect().height)
+    );
+    await page.pdf({ path: "/tmp/receipt-58.pdf", preferCSSPageSize: true, printBackground: true });
+    const pdf58 = fs.readFileSync("/tmp/receipt-58.pdf");
+    const pdfText = pdf58.toString("latin1");
+    const mediaBox = (pdfText.match(/\/MediaBox\s*\[([^\]]+)\]/) || [])[1] || "";
+    const pageCount = (pdfText.match(/\/Type\s*\/Page[^s]/g) || []).length;
+    check("58 mm PDF generated", pdf58.length > 1500, `${pdf58.length} bytes`);
+    const boxWidth = Number.parseFloat(mediaBox.split(/\s+/)[2]);
+    const expectedWidth = (58 / 25.4) * 72;
+    check(
+      "58 mm page uses the CSS page size and fits one page",
+      Math.abs(boxWidth - expectedWidth) < 2 && pageCount === 1,
+      `mediaBox=${mediaBox} pages=${pageCount} contentHeight=${contentHeight}px`
+    );
 
     const afterOrder = await PosOrder.findByPk(created.id);
     check(

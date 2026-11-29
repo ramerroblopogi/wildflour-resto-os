@@ -240,23 +240,24 @@ test("58 mm and 80 mm thermal layouts are selectable and styled for print", asyn
   const narrow = await cashierAgent.get(`${base}?paper=58`);
   expect(narrow.status).toBe(200);
   expect(narrow.text).toContain("wf-paper-58");
+  expect(narrow.text).toContain("@page { size: 58mm 297mm; margin: 2mm; }");
   expect(narrow.text).toContain("?paper=80");
 
   const medium = await cashierAgent.get(`${base}?paper=80`);
   expect(medium.text).toContain("wf-paper-80");
+  expect(medium.text).toContain("@page { size: 80mm 297mm; margin: 3mm; }");
 
   const fallback = await cashierAgent.get(`${base}?paper=999`);
   expect(fallback.text).toContain("wf-paper-a4");
+  expect(fallback.text).not.toContain("size: 58mm");
 
   const css = await cashierAgent.get("/css/wildflour.css");
   expect(css.status).toBe(200);
   expect(css.text).toContain("@media print");
-  expect(css.text).toContain("@page wf-receipt-58");
-  expect(css.text).toContain("size: 58mm auto");
-  expect(css.text).toContain("@page wf-receipt-80");
-  expect(css.text).toContain("size: 80mm auto");
-  expect(css.text).toContain("page: wf-receipt-58");
   expect(css.text).toContain("break-inside: avoid");
+  expect(css.text).toContain(".wf-paper-58 .wf-receipt");
+  expect(css.text).toContain("width: min(58mm, 100%)");
+  expect(css.text).toContain("width: min(80mm, 100%)");
 });
 
 test("printing a receipt never leaks the dashboard chrome", async () => {
